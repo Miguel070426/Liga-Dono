@@ -217,7 +217,9 @@
       }
       l.formation = formation;
       l.lineup_slots = copia(slots);
-      return {blocked: false};
+      // Devolver el identificador, como el de verdad. No lo hacía, y por eso
+      // las pruebas no vieron que confirmar estaba roto al estrenar plaza.
+      return {blocked: false, lineupId: l.id};
     },
     async setConfirmed(id, confirmed){
       const l = D.lineups.find(x => x.id === id); if(l) l.confirmed = confirmed;

@@ -382,7 +382,11 @@ export const DB = {
       if(/Solo puedes cambiar/i.test(msg)) throw new Error(msg);
       throw fail(error, 'No se ha podido guardar tu once');
     }
-    return data || {};
+    // El identificador del once recién guardado. Sin él, confirmar no sabía
+    // qué confirmar y respondía «guarda la alineación primero» eternamente a
+    // quien estrenaba plaza.
+    const d = data || {};
+    return Object.assign({}, d, { lineupId: d.lineup_id || null });
   },
 
   // Contra qué once se cuentan los cambios y cuántos caben. La pantalla lo usa

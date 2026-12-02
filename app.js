@@ -1618,10 +1618,11 @@ async function renderPlantilla(){
     })()}
     ${editable ? `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <button class="btn" id="saveLineup" ${d.dirty?'':'disabled'}>Guardar cambios</button>
-      <button class="btn ghost" id="confirmLineup" ${(!v.valid && !d.confirmed)?'disabled':''}>${d.confirmed?'Quitar confirmación':'Confirmar alineación'}</button>
+      <button class="btn ghost" id="confirmLineup" ${(!v.valid && !d.confirmed)?'disabled':''}>${
+        d.confirmed ? 'Quitar confirmación' : (d.dirty ? 'Guardar y confirmar' : 'Confirmar alineación')}</button>
       <span class="save-state" id="saveState">${d.dirty?'Cambios sin guardar':'Todo guardado'}</span>
     </div>
-    <p class="club-tag" style="margin-top:12px;">Guarda antes de salir. Confirmar es lo que le dice a la organización que tu once es el definitivo.</p>` : ''}`;
+    <p class="club-tag" style="margin-top:12px;">Confirmar guarda y le dice a la organización que tu once es el definitivo.</p>` : ''}`;
 
   if(!editable) return;
 
@@ -1646,7 +1647,9 @@ async function renderPlantilla(){
     renderPlantilla();
   }));
 
-  $('saveLineup').addEventListener('click', () => guard(async () => {
+  // Guardar, a secas. Vive aparte porque confirmar también lo necesita.
+  // Devuelve si ha salido bien, para que quien lo llame sepa si seguir.
+  async function guardarOnce(){
     const ss = $('saveState');
     ss.textContent = 'Guardando…'; ss.className = 'save-state saving';
     const res = await DB.saveLineup(S.league.id, j, S.me.id, d.formation, d.slots);
@@ -1654,18 +1657,31 @@ async function renderPlantilla(){
       ss.textContent = 'No se ha guardado'; ss.className = 'save-state failed';
       toast('La jornada se ha cerrado mientras editabas: no se ha guardado nada.', 'bad');
       await boot();
-      return;
+      return false;
     }
     d.lineupId = res.lineupId || d.lineupId;
     d.dirty = false;
     invalidate(j);
+    return true;
+  }
+
+  $('saveLineup').addEventListener('click', () => guard(async () => {
+    if(!await guardarOnce()) return;
     toast('Alineación guardada', 'good');
     renderPlantilla();
   }));
 
+  /* Confirmar guarda primero si hace falta.
+
+     Antes no: si tenías cambios sin guardar, el botón se quedaba mirándote y
+     soltaba un «guarda los cambios antes de confirmar» que desaparecía solo.
+     Pulsabas Confirmar, no pasaba nada visible, y la conclusión razonable era
+     que el botón estaba roto. Lo dijeron cuatro de los seis el día que
+     entraron. El paso sobraba: quien confirma su once, claro que quiere
+     guardarlo. */
   $('confirmLineup').addEventListener('click', () => guard(async () => {
-    if(d.dirty){ toast('Guarda los cambios antes de confirmar.', 'bad'); return; }
-    if(!d.lineupId){ toast('Guarda la alineación primero.', 'bad'); return; }
+    if(d.dirty && !await guardarOnce()) return;
+    if(!d.lineupId){ toast('No se ha podido guardar la alineación.', 'bad'); return; }
     const res = await DB.setConfirmed(d.lineupId, !d.confirmed);
     if(res.blocked){ toast('La jornada está cerrada.', 'bad'); await boot(); return; }
     d.confirmed = !d.confirmed;
