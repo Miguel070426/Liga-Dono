@@ -1759,9 +1759,30 @@ sin resultados, cero cruces jugados; metiendo un gol de mentira y deshaciéndolo
 después, los dos cruces con once completo pasaban a contar y el marcador se
 movía a 8-6. La racha (`manager_form`) salía del mismo sitio y se arregló sola.
 
-Durante el fin de semana, en cuanto entra el primer partido de Primera la tabla
-empieza a moverse. Eso es a propósito: el juego enseña la jornada en vivo. Lo
-que no podía era moverse antes de que rodara el balón.
+Ese arreglo dejaba la tabla moviéndose en vivo según entraban los partidos
+del fin de semana, y Miguel prefirió lo contrario: **la clasificación se
+actualiza cuando termina el último partido de la jornada, no durante**. Su
+razón, que es buena: una tabla que baila mientras se juega confunde más que
+informa y da pie a discusiones del tipo «el sábado yo iba primero».
+
+Lo decide `app.jornada_terminada(liga, jornada)`, que vive aparte para poder
+probarse sola: la jornada ha terminado cuando todos los partidos de Primera de
+su ronda han acabado **y** están cargados. Los que la organización haya sacado
+de la jornada no cuentan, porque si no un partido aplazado a febrero la
+congelaría para siempre.
+
+Comprobado simulando una jornada y deshaciéndolo después:
+
+| Situación | ¿Terminada? | Cruces que cuentan |
+|---|---|---|
+| 9 partidos de 10, con un gol ya cargado | no | 0 |
+| los 10 terminados | sí | 2 |
+| 9 y uno aplazado | no | 0 |
+| ese aplazado, sacado de la jornada | sí | — |
+
+El directo no se pierde: la pestaña de Jornada sigue enseñando tu cruce
+moverse partido a partido, porque mira `has_data` y no `played`. Lo que se
+queda quieto es la tabla oficial.
 
 La pestaña de Jornada no estaba afectada porque mira otra cosa (`has_data`,
 que exige números de verdad). O sea que el criterio bueno ya existía en la
