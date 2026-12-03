@@ -71,7 +71,7 @@
         local_club: local.id, visitante_club: visitante.id,
         comienza: cuando.toISOString(), fecha: cuando.toISOString().slice(0, 10),
         estado: 'Scheduled', goles_local: null, goles_visitante: null,
-        cargado: false, excluido: false
+        cargado: false, excluido: false, motivo: null
       });
     }
 

@@ -2158,7 +2158,13 @@ function partidosHtml(partidos, mios = {}, opciones = {}){
     const marcador = jugado
       ? `<span class="pl-res num">${p.goles_local}–${p.goles_visitante}</span>`
       : `<span class="pl-vs">vs</span>`;
-    const dentro = `<span class="pl-cuando">${p.excluido ? 'fuera' : partidoHora(p)}</span>
+    // Un partido fuera de la jornada dice por qué. «Fuera» a secas obliga a
+    // acordarse del aviso amarillo de aquella semana, y dos jornadas después
+    // ya no se acuerda nadie de por qué su delantero no puntuó.
+    const dentro = `<span class="pl-cuando">${p.excluido
+      ? `<span class="pl-dia">fuera</span><span class="pl-motivo">${
+          esc(p.motivo || 'sacado de la jornada')}</span>`
+      : partidoHora(p)}</span>
       ${lado(p.local, p.local_club)}
       ${marcador}
       ${lado(p.visitante, p.visitante_club, true)}`;
