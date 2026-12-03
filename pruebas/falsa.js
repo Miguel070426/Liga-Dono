@@ -92,6 +92,7 @@
   // --------------------------------------------------------------- utilidades
   const esperar = v => Promise.resolve(copia(v));
   const yo = () => D.managers.find(m => m.user_id && m.user_id === D.session) || null;
+  const yo_ = yo;
 
   function huecosDe(formacion){
     const n = { '1-4-4-2': {DF:4, MF:4, FW:2}, '1-4-3-3': {DF:4, MF:3, FW:3} }[formacion]
@@ -189,7 +190,20 @@
     async standings(){ return esperar(D.standings); },
     async form(){ return esperar(D.form); },
     async results(j){ return esperar(D.results.filter(r => r.jornada === j)); },
-    async lineups(j){ return esperar(D.lineups.filter(l => l.jornada === j)); },
+    /* Los onces, con la misma regla que la base de verdad: con la jornada
+       abierta solo se devuelve el tuyo.
+
+       Antes devolvía todos, y eso no es un atajo inofensivo: una base falsa
+       más generosa que la real convierte las pruebas en un sello de goma.
+       Pasó ya una vez con el identificador del once —imitaba el fallo en vez
+       de delatarlo— y volvió a pasar aquí. La regla de la casa es que lo que
+       el juego lee de una respuesta tiene que venir como viene de verdad. */
+    async lineups(j){
+      const yo = yo_(); 
+      const cerrada = D.jornadaCerrada || j < D.league.current_jornada;
+      return esperar(D.lineups.filter(l =>
+        l.jornada === j && (cerrada || (yo && l.manager_id === yo.id))));
+    },
     async playerStats(j){ return esperar(D.playerStats.filter(r => r.jornada === j)); },
     async pickedPlayers(j){ return esperar(D.picked.filter(r => r.jornada === j)); },
     async clubStats(j){ return esperar(D.clubStats.filter(r => r.jornada === j)); },
@@ -220,6 +234,15 @@
       // Devolver el identificador, como el de verdad. No lo hacía, y por eso
       // las pruebas no vieron que confirmar estaba roto al estrenar plaza.
       return {blocked: false, lineupId: l.id};
+    },
+    async estadoAlineaciones(jornada){
+      return copia(D.managers.map(m => {
+        const l = D.lineups.find(x => x.jornada === jornada && x.manager_id === m.id);
+        return { manager_id: m.id, slot: m.slot, club_name: m.club_name,
+                 owner_name: m.owner_name, formation: l ? l.formation : null,
+                 jugadores: l ? (l.lineup_slots || []).filter(s => s.club_player_id).length : 0,
+                 confirmada: !!(l && l.confirmed) };
+      }));
     },
     async setConfirmed(id, confirmed){
       const l = D.lineups.find(x => x.id === id); if(l) l.confirmed = confirmed;

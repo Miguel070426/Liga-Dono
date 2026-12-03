@@ -402,6 +402,15 @@ export const DB = {
     return data || [];
   },
 
+  // Quién ha alineado y quién no, para la organización. No trae ni un nombre
+  // de jugador: desde que la organización no puede ver los onces ajenos con
+  // la jornada abierta, esto es lo único que necesita y lo único que da.
+  async estadoAlineaciones(jornada){
+    const { data, error } = await sb.rpc('estado_alineaciones', { p_jornada: jornada });
+    if(error) throw fail(error, 'No se ha podido consultar el estado de las alineaciones');
+    return data || [];
+  },
+
   async onceReferencia(jornada){
     const { data, error } = await sb.rpc('once_referencia', { p_jornada: jornada });
     if(error) throw fail(error, 'No se ha podido consultar tu once anterior');

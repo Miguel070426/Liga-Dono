@@ -2304,7 +2304,10 @@ function paraInput(d){
 async function panelJornada(body, seq){
   const cur = clamp(S.league.current_jornada);
   const locked = S.league.lineups_locked;
-  const [d, est] = await Promise.all([jornadaData(cur), DB.jornadaEstado(cur).catch(() => ({}))]);
+  const [d, est, alin] = await Promise.all([
+    jornadaData(cur),
+    DB.jornadaEstado(cur).catch(() => ({})),
+    DB.estadoAlineaciones(cur).catch(() => [])]);
   if(stale(seq)) return;
   body.innerHTML = `
     <div class="admin-note">El ciclo de una jornada: <strong>abierta</strong> (cada uno alinea a ciegas) →
@@ -2341,15 +2344,19 @@ async function panelJornada(body, seq){
     </div>
     <div class="card"><h2>Estado de las alineaciones · jornada ${cur}</h2>
       <table><tr><th>#</th><th>Club</th><th>Manager</th><th>Formación</th><th>Estado</th></tr>
-      ${S.managers.map(m => {
-        const lu = d.lineups.find(l => l.manager_id === m.id);
-        const filled = lu && (lu.lineup_slots||[]).some(s => s.club_player_id);
-        const state = !filled ? '<span class="badge lose">Sin alinear</span>'
-          : (lu.confirmed ? '<span class="badge win">Confirmada</span>' : '<span class="badge draw">Sin confirmar</span>');
-        return `<tr><td>${m.slot}</td><td>${esc(m.club_name)}</td>
-          <td>${esc(m.owner_name || '<span class="club-tag">plaza libre</span>')}</td>
-          <td>${lu ? esc(formacionBonita(lu.formation)) : '—'}</td><td>${state}</td></tr>`;
-      }).join('')}</table></div>`;
+      ${alin.map(a => {
+        // Cuántos lleva puestos, no quiénes. Desde que la organización no ve
+        // los onces ajenos con la jornada abierta, esto sale de una consulta
+        // aparte que no devuelve ni un nombre de jugador.
+        const state = !a.jugadores ? '<span class="badge lose">Sin alinear</span>'
+          : (a.confirmada ? '<span class="badge win">Confirmada</span>'
+             : `<span class="badge draw">${a.jugadores} de 11, sin confirmar</span>`);
+        return `<tr><td>${a.slot}</td><td>${esc(a.club_name)}</td>
+          <td>${a.owner_name ? esc(a.owner_name) : '<span class="club-tag">plaza libre</span>'}</td>
+          <td>${a.formation ? esc(formacionBonita(a.formation)) : '—'}</td><td>${state}</td></tr>`;
+      }).join('')}</table>
+      <p class="club-tag" style="margin:10px 0 0;">Puedes ver quién ha alineado, pero no a quién ha
+        puesto: con la jornada abierta los onces están ocultos también para la organización.</p></div>`;
 
   body.querySelectorAll('.jchip').forEach(c => c.addEventListener('click', () => guard(async () => {
     // Al cambiar de jornada se quita el cierre a mano: si no, la jornada
