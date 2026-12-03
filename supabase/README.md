@@ -1742,6 +1742,31 @@ tarde, era empezar torcido: los tres cruces de una jornada con plazas vacías
 no se juegan nunca, y en una liga a ida y vuelta eso deja a unas parejas
 vistas dos veces y a otras una sola.
 
+## Puntos antes de empezar (3/12)
+
+Con la liga todavía sin arrancar, cuatro equipos aparecían en la clasificación
+con **un punto y un partido jugado**. Lo vio Miguel.
+
+La causa: `fixture_results` daba un cruce por jugado con solo mirar que los
+dos rivales tuvieran once puesto (`filled`), sin preguntar si se había jugado
+nada. Y entonces la aritmética hacía el resto: con la liga sin empezar las
+ocho categorías valen cero para los dos, una categoría empatada da un subpunto
+a cada uno, así que el cruce salía 8-8, empate, un punto por barba.
+
+Arreglado en la vista: ahora un cruce cuenta solo si además **la jornada tiene
+resultados cargados**. Comprobado en los dos sentidos, que es lo que importaba:
+sin resultados, cero cruces jugados; metiendo un gol de mentira y deshaciéndolo
+después, los dos cruces con once completo pasaban a contar y el marcador se
+movía a 8-6. La racha (`manager_form`) salía del mismo sitio y se arregló sola.
+
+Durante el fin de semana, en cuanto entra el primer partido de Primera la tabla
+empieza a moverse. Eso es a propósito: el juego enseña la jornada en vivo. Lo
+que no podía era moverse antes de que rodara el balón.
+
+La pestaña de Jornada no estaba afectada porque mira otra cosa (`has_data`,
+que exige números de verdad). O sea que el criterio bueno ya existía en la
+casa; la clasificación simplemente usaba el otro.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
