@@ -31,6 +31,12 @@ ejecutándolo, no leyéndolo.
   resultados.
 - Rama de trabajo: `claude/game-ui-gameplay-focus-k22mhu`. A `main` solo se
   fusiona para publicar.
+- **La base falsa de `pruebas/` tiene que comportarse como la de verdad**, no
+  más generosa. Si la real filtra por permisos o devuelve un campo, la falsa
+  también. Esto ha mordido dos veces en tres días: una escondió que el botón
+  de confirmar estaba roto al estrenar plaza, y otra que la organización veía
+  los onces ajenos. Una base falsa más blanda convierte las pruebas en un
+  sello de goma.
 
 ## Dónde está cada cosa
 

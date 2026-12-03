@@ -1827,6 +1827,38 @@ Quedó a medias: 60 partidos de 139. El resto, al día siguiente. Los datos no
 se enseñan hasta que estén los 139: media temporada presentada como temporada
 entera es un número falso, que es lo único que este proyecto no se permite.
 
+## La organización también alineaba a ciegas (3/12)
+
+Lo encontró Miguel tirando del botón «Ver las dos alineaciones» de la pestaña
+Jornada. El juego promete en su propia pantalla que «cada uno alinea a
+ciegas», y para los jugadores era verdad —comprobado haciéndose pasar por
+Vallecillos: del once de Belu no veía ni una fila—. Para la organización no:
+veía los seis. Y la organización juega en esta liga.
+
+Lo grave no era que fuese a mirar, sino que pudiera. En una liga de amigos
+vale más poder decir «no puedo verlo» que poder verlo.
+
+Había **tres** puertas, no una, y las tres hacían falta cerrarlas:
+
+- `lineups_read` llevaba un `app.is_admin()` suelto.
+- `lineups_admin` era una política para TODAS las órdenes, y «todas» incluye
+  leer. Ahora son tres políticas de escritura.
+- `slots_write`, igual, y `app.can_edit_lineup` le dice que sí a la
+  organización para cualquier once, así que dejaba leer los jugadores de
+  cualquiera.
+
+Lo que la organización sí necesita —saber quién ha alineado, para ir a buscar
+a los que faltan— se devolvió aparte, en `public.estado_alineaciones()`:
+cuántos lleva puestos cada uno, su formación y si está confirmada. Ni un
+nombre de jugador.
+
+**Y la lección, que es la segunda vez en tres días.** La batería escrita para
+vigilar esto falló a la primera, y no por el juego: la base de pruebas falsa
+devolvía todos los onces sin filtrar. Imitaba el fallo en vez de delatarlo,
+igual que cuando no devolvía el identificador del once y escondió que el
+botón de confirmar estaba roto. **Una base falsa más generosa que la de
+verdad convierte las pruebas en un sello de goma.**
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
