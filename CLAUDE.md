@@ -107,6 +107,36 @@ desde el panel; nadie los calcula solo.
    molestó una vez y no gasta cambios). El azar, si se hace, de verdad al
    azar: si el botón monta el mejor once posible, quien se lo curra sale
    perdiendo frente a quien pulsa un botón.
-4. Pendientes suyos en Supabase: borrar las dos cuentas de prueba sueltas
+4. **El diario estadístico.** Idea suya, aparcada el 3/12 hasta después de la
+   jornada 1. Un «parte» de frases sacadas de los números: «Belu gana su
+   tercera seguida», «Pascual ha ganado la categoría de goles en las tres
+   jornadas», «Jesús lleva dos sin ganar un subpunto». Encaja bien en este
+   juego porque cada jornada reparte ocho categorías, que son ocho hilos de
+   los que tirar, y porque de lunes a viernes aquí no hay nada que hacer.
+
+   Reglas que ya están decididas y no hay que volver a discutir:
+   - **Ninguna frase se inventa.** Cada una sale de una cuenta. Una sola
+     frase falsa tumba el invento entero.
+   - **Sin adjetivos.** «Jesús lleva dos jornadas sin ganar un subpunto» pica
+     solo. En cuanto el juego dice «desastroso», deja de ser un periódico y
+     pasa a reírse de alguien, y ese alguien se va.
+   - **Automático y para todos**, no solo en el panel: si depende de que
+     Miguel lo copie cada lunes, a la tercera semana se muere.
+   - **NO va como bloque en Inicio.** Se le enseñó una maqueta el 3/12 y la
+     rechazó, con razón: Inicio ya lleva el aviso, el club con cuatro
+     cuadros, el último cruce y la cabeza de la tabla, y un bloque más obliga
+     a hacer scroll para ver lo tuyo. Los sitios que quedan por explorar son
+     la pestaña Jornada —donde va la gente el lunes y donde el parte encaja
+     por tema— o una sola frase suelta en Inicio, sin tarjeta ni iconos.
+   - Las rachas necesitan 3 jornadas para existir. Con una sola jornada ya
+     funcionan «ganó siete de ocho categorías», «el único que ganó la de
+     portería a cero» y «el cruce más apretado».
+
+   Y antes de construir nada: comprobar que con seis equipos salen historias
+   distintas cada semana y no siempre la misma.
+5. **Quitar las mayúsculas del titular del hero** («DESCANSAS ESTA JORNADA»,
+   `.bs-name` en app.css). Se quedó sin cambiar el 3/12 cuando se quitaron
+   las del resto y ahora es lo único que grita en toda la pantalla.
+6. Pendientes suyos en Supabase: borrar las dos cuentas de prueba sueltas
    (`uprueba@` y `zz-prueba-longitud@`) y activar la protección de contraseñas
    filtradas (*Authentication → Sign In / Providers*, no *Database → Policies*).
