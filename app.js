@@ -18,12 +18,33 @@ const DB = window.__LIGA_FAKE_DB__
 const ESC = await import('./escudo.js' + (VERSION ? '?v=' + VERSION : ''));
 
 const N_JORNADAS = 11;
+/* Las formaciones, con un número por línea y ninguna repetida.
+
+   Había diez y tres sobraban. En este juego un futbolista es portero,
+   defensa, centrocampista o delantero: no hay medias puntas ni pivotes. Así
+   que un 4-2-3-1 y un 4-1-4-1 montaban exactamente el mismo equipo que un
+   4-5-1 —cuatro atrás, cinco en medio, uno arriba— y solo servían para que
+   eligieras una creyendo que cambiaba algo. Y el 3-4-2-1 sí era distinto,
+   seis centrocampistas, pero con nombre de cuatro cifras: ahora es 3-6-1.
+
+   El «1-» de delante es el portero y se queda por dentro, porque así están
+   guardadas todas las alineaciones. En pantalla no se enseña. */
 const FORMATIONS = {
   '1-4-4-2':{DF:4,MF:4,FW:2}, '1-4-3-3':{DF:4,MF:3,FW:3}, '1-3-4-3':{DF:3,MF:4,FW:3},
   '1-3-5-2':{DF:3,MF:5,FW:2}, '1-5-3-2':{DF:5,MF:3,FW:2}, '1-5-4-1':{DF:5,MF:4,FW:1},
-  '1-4-5-1':{DF:4,MF:5,FW:1}, '1-4-2-3-1':{DF:4,MF:5,FW:1},
-  '1-3-4-2-1':{DF:3,MF:6,FW:1}, '1-4-1-4-1':{DF:4,MF:5,FW:1}
+  '1-4-5-1':{DF:4,MF:5,FW:1}, '1-3-6-1':{DF:3,MF:6,FW:1}
 };
+
+/* Las que se retiraron, y a cuál equivalen. Hace falta porque una copia de
+   seguridad antigua puede devolver una alineación con el nombre viejo, y sin
+   esto el juego se quedaría sin saber cuántos huecos pintar. */
+const FORMACIONES_RETIRADAS = {
+  '1-4-2-3-1':'1-4-5-1',   // mismo equipo: 4 defensas, 5 medios, 1 delantero
+  '1-4-1-4-1':'1-4-5-1',   // ídem
+  '1-3-4-2-1':'1-3-6-1'    // la misma, solo que ahora se llama por lo que es
+};
+const normalizaFormacion = f =>
+  FORMACIONES_RETIRADAS[f] || (FORMATIONS[f] ? f : '1-4-4-2');
 const CATS = [
   {key:'goles',       label:'Goles',             icon:'⚽', h:'hg', a:'ag'},
   {key:'asistencias', label:'Asistencias',       icon:'🎯', h:'ha', a:'aa'},
@@ -1167,7 +1188,7 @@ function pintarCuenta(){
    MI PLANTILLA
    ============================================================ */
 function buildSlots(formation){
-  const f = FORMATIONS[formation];
+  const f = FORMATIONS[normalizaFormacion(formation)];
   const list = ['GK'];
   for(let i=0;i<f.DF;i++) list.push('DF');
   for(let i=0;i<f.MF;i++) list.push('MF');
@@ -1201,7 +1222,8 @@ async function ensureDraft(){
   if(lu){
     const slots = [...(lu.lineup_slots || [])].sort((a,b) => a.slot - b.slot)
       .map(s => ({pos:s.pos, club_id:s.club_id, club_player_id:s.club_player_id, player_name:s.player_name}));
-    S.draft = { jornada:j, formation:lu.formation, slots: slots.length ? slots : buildSlots(lu.formation),
+    const forma = normalizaFormacion(lu.formation);
+    S.draft = { jornada:j, formation:forma, slots: slots.length ? slots : buildSlots(forma),
                 lineupId:lu.id, confirmed:lu.confirmed, simulada:!!lu.simulada, dirty:false };
   }else{
     S.draft = { jornada:j, formation:'1-4-4-2', slots:buildSlots('1-4-4-2'),
