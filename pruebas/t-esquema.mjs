@@ -36,7 +36,7 @@ await p.waitForTimeout(400);
 const mirar = () => p.evaluate(() => {
   const filas = [...document.querySelectorAll('.lineup-row')];
   const pill = [...document.querySelectorAll('.pill')]
-    .map(n => n.textContent.trim()).find(t => /clubes/.test(t)) || '';
+    .map(n => n.textContent.trim()).find(t => /jugadores/.test(t)) || '';
   return {
     contador: parseInt(pill, 10),
     conJugador: filas.filter(f => f.querySelector('.slotClear')).length

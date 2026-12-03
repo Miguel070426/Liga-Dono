@@ -64,7 +64,8 @@ const objetivo = await p.evaluate(() => {
 
 const hueco = await p.evaluate(() => {
   const filas = [...document.querySelectorAll('.lineup-row')];
-  return filas.findIndex(f => f.querySelector('.pos-tag').textContent.trim() === 'FW');
+  const esDelantero = f => /^delantero/i.test(f.querySelector('.slotPick')?.getAttribute('aria-label') || '');
+  return filas.findIndex(esDelantero);
 });
 await p.click(`.slotPick[data-i="${hueco}"]`);
 await p.waitForSelector('#selector:not(.hidden)', { timeout: 8000 });
@@ -139,9 +140,8 @@ check('con su botón de quitar', puesto.tieneQuitar);
 // ── LA REGLA DE UN JUGADOR POR CLUB SE VE, NO SE ADIVINA ──────────────────
 const otroFW = await p.evaluate(() => {
   const filas = [...document.querySelectorAll('.lineup-row')];
-  const i = filas.findIndex((f, k) => f.querySelector('.pos-tag').textContent.trim() === 'FW'
-    && f.querySelector('.slotPick.vacio'));
-  return i;
+  const esDelantero = f => /^delantero/i.test(f.querySelector('.slotPick')?.getAttribute('aria-label') || '');
+  return filas.findIndex(f => esDelantero(f) && f.querySelector('.slotPick.vacio'));
 });
 await p.click(`.slotPick[data-i="${otroFW}"]`);
 await p.waitForSelector('#selector:not(.hidden)');
@@ -201,7 +201,9 @@ const vacia = await p2.evaluate(() => ({
 }));
 check('sin estadísticas la lista sigue sirviendo', vacia.filas > 0, vacia.filas + ' jugadores');
 check('avisa de que aún no hay números en vez de enseñar ceros', vacia.aviso);
-check('y cada fila lo dice también', vacia.sinDatos === vacia.filas);
+// El aviso va una vez arriba y no repetido en cada jugador: cuarenta veces
+// «sin datos aún» era cuarenta veces la misma frase para no decir nada.
+check('y no lo repite en cada fila', vacia.sinDatos === 0, vacia.sinDatos + ' repeticiones');
 
 // ── EL PARTIDO DE LA JORNADA, EN CADA FILA ────────────────────────────────
 // El dato que cambia cada semana. Lo que se vigila: que esté, que diga contra

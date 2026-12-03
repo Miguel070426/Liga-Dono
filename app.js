@@ -34,7 +34,12 @@ const CATS = [
   {key:'minutos',     label:'Minutos jugados',   icon:'⏱️', h:'hmi', a:'ami'},
   {key:'tiros',       label:'Tiros a puerta',    icon:'🥅', h:'hs', a:'as2'}
 ];
-const POS_LABEL = {GK:'Portero', DF:'Defensas', MF:'Centro del campo', FW:'Delanteros'};
+const POS_LABEL = {GK:'Portero', DF:'Defensas', MF:'Centrocampistas', FW:'Delanteros'};
+
+/* Las formaciones se guardan como «1-4-4-2», con el portero delante, pero en
+   el fútbol se dicen sin él: un 4-4-2. El número de dentro no se toca —está
+   guardado así en todas las alineaciones— y solo se cambia cómo se enseña. */
+const formacionBonita = f => String(f || '').replace(/^1-/, '');
 // POS_LABEL encabeza un bloque del once y por eso va en plural. Cuando se
 // habla de un solo hueco hace falta el singular: «Elegir defensas» para un
 // hueco suena a que caben varios.
@@ -817,7 +822,7 @@ function lineupsHtml(fr, lineups){
         <td style="text-align:right;white-space:nowrap;">${bits.join(' ') || '<span class="club-tag">—</span>'}</td>
       </tr>`;
     }).join('');
-    return `<div><h3>${esc(m.club_name)} <span class="club-tag">· ${esc(lu.formation)}</span></h3><table>${rows}</table>
+    return `<div><h3>${esc(m.club_name)} <span class="club-tag">· ${esc(formacionBonita(lu.formation))}</span></h3><table>${rows}</table>
       ${desgloseHtml(fr, id, lu)}</div>`;
   }
   return `<div class="lineups-grid">${one(fr.home_id)}${one(fr.away_id)}</div>`;
@@ -1271,7 +1276,10 @@ function lemaLiga(){
 
 function lineaTemporada(playerId){
   const t = S.temporada[playerId];
-  if(!t || !t.partidos) return '<span class="pick-sin">sin datos aún</span>';
+  // Sin datos no se dice nada. «Sin datos aún» repetido en cada jugador era
+  // once veces la misma frase para contar que no hay nada que contar; en la
+  // lista de elegir ya lo explica un aviso arriba, una sola vez.
+  if(!t || !t.partidos) return '';
   const bits = [];
   if(t.goals)   bits.push(`${t.goals}⚽`);
   if(t.assists) bits.push(`${t.assists}🎯`);
@@ -1535,6 +1543,7 @@ async function renderPlantilla(){
 
   // Cuántos clubes distintos llevas. Es el contador de la barra de arriba.
   const clubesUsados = new Set(d.slots.filter(s => s.club_id).map(s => s.club_id));
+  const puestos = d.slots.filter(s => s.club_player_id).length;
 
   /* Cada hueco es un botón que abre la lista, no dos desplegables encadenados.
 
@@ -1558,20 +1567,19 @@ async function renderPlantilla(){
     // si desapareciera, tu once parecería vacío sin que lo hayas tocado.
     const fuera = puesto && !S.players.some(p => p.id === s.club_player_id && p.activo !== false);
     blocks += `<div class="lineup-row${esCambio ? ' es-cambio' : ''}">
-      <div class="slot-num">${i+1}</div>
-      <span class="lineup-meta"><span class="pos-tag pos-${s.pos}">${s.pos}</span>
-        ${esCambio ? '<span class="chip-cambio" title="Cuenta como cambio">nuevo</span>' : ''}</span>
       <button type="button" class="slotPick${puesto ? '' : ' vacio'}" data-i="${i}" ${editable ? '' : 'disabled'}
-        aria-label="Hueco ${i+1}, ${POS_UNO[s.pos]}${puesto ? ': ' + esc(s.player_name) : ': sin elegir'}. Pulsa para elegir jugador">
+        aria-label="${POS_UNO[s.pos]}${puesto ? ': ' + esc(s.player_name) + '. Pulsa para cambiarlo' : ': sin elegir. Pulsa para elegir jugador'}">
         <span class="esc-hueco">${escudoClub(s.club_id, 'esc-fila')}</span>
         <span class="pick-txt">${puesto
-          ? `<span class="pick-nom">${esc(s.player_name)}</span>
+          ? `<span class="pick-nom">${esc(s.player_name)}${
+               esCambio ? ' <span class="chip-cambio" title="Cuenta como cambio">nuevo</span>' : ''}</span>
              <span class="pick-sub">${esc(clubName(s.club_id) || 'sin club')}${
-               fuera ? ' · ya no está en el club' : ''} ${lineaTemporada(s.club_player_id)}</span>`
+               fuera ? ' · ya no está en el club' : ''}${lineaTemporada(s.club_player_id)}</span>`
           : `<span class="pick-nom vacio">Elegir ${POS_UNO[s.pos]}</span>`}</span>
+        ${editable && puesto ? '<span class="pick-cambiar">Cambiar</span>' : ''}
       </button>
       ${puesto && editable
-        ? `<button type="button" class="slotClear" data-i="${i}" title="Quitar" aria-label="Quitar a ${esc(s.player_name)} del hueco ${i+1}">×</button>`
+        ? `<button type="button" class="slotClear" data-i="${i}" title="Quitar" aria-label="Quitar a ${esc(s.player_name)}">×</button>`
         : '<span class="slotClear-hueco" aria-hidden="true"></span>'}
     </div>`;
   });
@@ -1584,15 +1592,15 @@ async function renderPlantilla(){
     <div class="toolbar">
       <label style="margin:0;" for="formSel">Formación</label>
       <select id="formSel" style="max-width:150px;" ${editable?'':'disabled'}>
-        ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f===d.formation?'selected':''}>${f}</option>`).join('')}
+        ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f===d.formation?'selected':''}>${formacionBonita(f)}</option>`).join('')}
       </select>
-      <span class="pill">${clubesUsados.size}/11 clubes</span>
+      <span class="pill${puestos === 11 ? ' ok' : ''}">${puestos} de 11 jugadores</span>
       ${hayLimite ? `<span class="pill ${restantes < 0 ? 'warn' : ''}" id="pillCambios">${
         restantes < 0
           ? `Te pasas por ${-restantes}`
           : `${cambiados.length} de ${ref.limite} cambios`}</span>` : ''}
-      <span class="club-tag">Máximo 1 jugador por club real</span>
     </div>
+    <p class="club-tag" style="margin:-8px 0 14px;">Máximo un jugador por club.</p>
     ${hayLimite ? `<p class="club-tag" style="margin:-6px 0 12px;">
       Puedes cambiar ${ref.limite} jugadores respecto a tu once de la jornada
       ${ref.jornada_ref}: al menos ${11 - ref.limite} tienen que repetir.
@@ -1604,7 +1612,9 @@ async function renderPlantilla(){
              ${ref.limite}. Quita ${-restantes} de los marcados como nuevos, o vuelve a poner
              a alguno de tu once de la jornada ${ref.jornada_ref}.</span>`
       : (v.valid
-        ? '<span class="ok">Once completo y legal ✓</span>'
+        // Confirmada ya lo dice el aviso verde de abajo. «Válida» encima de
+        // «confirmada» son dos frases para una sola cosa.
+        ? (d.confirmed && !d.dirty ? '' : '<span class="ok">Alineación válida ✓</span>')
         : `<span class="warn">${v.errors.join('<br>')}</span>`)}</div>
     ${(() => {
       // Un once puede ser legal y aun así llevar jugadores que no van a
@@ -1616,13 +1626,23 @@ async function renderPlantilla(){
         esta jornada: ${muertos.map(s => esc(clubName(s.club_id))).join(', ')}
         ${muertos.length === 1 ? 'está' : 'están'} fuera. Cámbia${muertos.length === 1 ? 'lo' : 'los'} si puedes.</div>` : '';
     })()}
-    ${editable ? `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-      <button class="btn" id="saveLineup" ${d.dirty?'':'disabled'}>Guardar cambios</button>
-      <button class="btn ghost" id="confirmLineup" ${(!v.valid && !d.confirmed)?'disabled':''}>${
-        d.confirmed ? 'Quitar confirmación' : (d.dirty ? 'Guardar y confirmar' : 'Confirmar alineación')}</button>
-      <span class="save-state" id="saveState">${d.dirty?'Cambios sin guardar':'Todo guardado'}</span>
-    </div>
-    <p class="club-tag" style="margin-top:12px;">Confirmar guarda y le dice a la organización que tu once es el definitivo.</p>` : ''}`;
+    ${editable ? (d.confirmed && !d.dirty
+      /* Confirmada y sin tocar: un aviso verde y una salida para editar. Lo
+         que había antes eran dos botones y un estado de guardado en la misma
+         línea, tres cosas diciendo lo mismo a la vez. */
+      ? `<div class="confirmada"><span class="tic" aria-hidden="true">✓</span>
+           <strong>Alineación confirmada</strong></div>
+         <div style="margin-top:12px;"><button class="btn ghost" id="editLineup">Editar alineación</button></div>
+         <span class="save-state" id="saveState" hidden></span>`
+      /* Y si no, un solo botón. Guardar por separado se quitó a propósito: no
+         se guardan onces a medias, o están los once o no hay nada que
+         guardar, así que el paso intermedio solo servía para que alguien
+         pulsara el botón equivocado. */
+      : `<div style="margin-top:16px;">
+           <button class="btn" id="confirmLineup" ${v.valid ? '' : 'disabled'}>Confirmar alineación</button>
+           <span class="save-state" id="saveState">${v.valid ? '' : 'Te faltan jugadores'}</span>
+         </div>
+         <p class="club-tag" style="margin-top:12px;">Confirmar guarda tu once y le dice a la organización que es el definitivo. Puedes cambiarlo hasta que empiece la jornada.</p>`) : ''}`;
 
   if(!editable) return;
 
@@ -1681,9 +1701,12 @@ async function renderPlantilla(){
     return true;
   }
 
-  $('saveLineup').addEventListener('click', () => guard(async () => {
-    if(!await guardarOnce()) return;
-    toast('Alineación guardada', 'good');
+  const editBtn = $('editLineup');
+  if(editBtn) editBtn.addEventListener('click', () => guard(async () => {
+    const res = await DB.setConfirmed(d.lineupId, false);
+    if(res.blocked){ toast('La jornada está cerrada.', 'bad'); await boot(); return; }
+    d.confirmed = false;
+    invalidate(j);
     renderPlantilla();
   }));
 
@@ -1695,14 +1718,15 @@ async function renderPlantilla(){
      que el botón estaba roto. Lo dijeron cuatro de los seis el día que
      entraron. El paso sobraba: quien confirma su once, claro que quiere
      guardarlo. */
-  $('confirmLineup').addEventListener('click', () => guard(async () => {
+  const confBtn = $('confirmLineup');
+  if(confBtn) confBtn.addEventListener('click', () => guard(async () => {
     if(d.dirty && !await guardarOnce()) return;
     if(!d.lineupId){ toast('No se ha podido guardar la alineación.', 'bad'); return; }
-    const res = await DB.setConfirmed(d.lineupId, !d.confirmed);
+    const res = await DB.setConfirmed(d.lineupId, true);
     if(res.blocked){ toast('La jornada está cerrada.', 'bad'); await boot(); return; }
-    d.confirmed = !d.confirmed;
+    d.confirmed = true;
     invalidate(j);
-    toast(d.confirmed ? 'Alineación confirmada' : 'Confirmación retirada', 'good');
+    toast('Alineación confirmada', 'good');
     renderPlantilla();
   }));
 }
@@ -2296,7 +2320,7 @@ async function panelJornada(body, seq){
           : (lu.confirmed ? '<span class="badge win">Confirmada</span>' : '<span class="badge draw">Sin confirmar</span>');
         return `<tr><td>${m.slot}</td><td>${esc(m.club_name)}</td>
           <td>${esc(m.owner_name || '<span class="club-tag">plaza libre</span>')}</td>
-          <td>${lu ? esc(lu.formation) : '—'}</td><td>${state}</td></tr>`;
+          <td>${lu ? esc(formacionBonita(lu.formation)) : '—'}</td><td>${state}</td></tr>`;
       }).join('')}</table></div>`;
 
   body.querySelectorAll('.jchip').forEach(c => c.addEventListener('click', () => guard(async () => {

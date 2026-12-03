@@ -50,26 +50,28 @@ check('se pueden elegir los once', lleno === 11, lleno + ' de 11');
 // avisa de que va a guardar, y guarda.
 const boton = await p.$eval('#confirmLineup', n => ({ texto: n.textContent.trim(), apagado: n.disabled }));
 check('el botón de confirmar está disponible con el once completo', !boton.apagado);
-check('y avisa de que va a guardar', /guardar/i.test(boton.texto), '«' + boton.texto + '»');
+check('y es el único: no hay un «guardar» aparte que pulsar antes',
+  await p.evaluate(() => !document.getElementById('saveLineup')));
 
 await p.click('#confirmLineup');
 await p.waitForTimeout(800);
 const tras = await p.evaluate(() => ({
   aviso: document.querySelector('.toast')?.textContent.trim() || '(nada)',
-  confirmada: !!document.querySelector('.badge.win'),
-  boton: document.getElementById('confirmLineup')?.textContent.trim()
+  verde: document.querySelector('.confirmada')?.textContent.replace(/\s+/g,' ').trim() || '',
+  editar: !!document.getElementById('editLineup'),
+  sigueElDeConfirmar: !!document.getElementById('confirmLineup')
 }));
-check('confirma a la primera, sin pasar por Guardar',
+check('confirma y guarda de una sola vez',
   /confirmada/i.test(tras.aviso), '«' + tras.aviso + '»');
-check('y la alineación queda marcada como confirmada', tras.confirmada);
-check('el botón pasa a ofrecer quitar la confirmación',
-  /quitar/i.test(tras.boton || ''), '«' + tras.boton + '»');
+check('y lo dice con un aviso verde', /confirmada/i.test(tras.verde), '«' + tras.verde + '»');
+check('el botón de confirmar deja sitio al de editar',
+  tras.editar && !tras.sigueElDeConfirmar);
 
-// ── Y SE PUEDE QUITAR ─────────────────────────────────────────────────────
-await p.click('#confirmLineup');
+// ── Y SE PUEDE VOLVER A EDITAR ────────────────────────────────────────────
+await p.click('#editLineup');
 await p.waitForTimeout(700);
-check('la confirmación se puede retirar',
-  await p.evaluate(() => !document.querySelector('.badge.win')));
+check('al editar vuelve el botón de confirmar',
+  await p.evaluate(() => !document.querySelector('.confirmada') && !!document.getElementById('confirmLineup')));
 
 const desborde = await p.evaluate(() =>
   document.documentElement.scrollWidth - document.documentElement.clientWidth);
