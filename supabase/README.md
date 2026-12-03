@@ -1788,6 +1788,45 @@ La pestaña de Jornada no estaba afectada porque mira otra cosa (`has_data`,
 que exige números de verdad). O sea que el criterio bueno ya existía en la
 casa; la clasificación simplemente usaba el otro.
 
+## El histórico de Primera, en una tabla aparte (3/12)
+
+La gente pedía ver datos reales al elegir jugador en vez de esperar a la
+jornada 5. Hay 139 partidos de Primera jugados antes de empezar nuestra liga
+y sus números estaban ahí, sin bajar.
+
+**Por qué en una tabla aparte y no en `player_jornada_stats`.** Primero se
+intentó meterlos ahí con jornadas negativas, y el esquema lo rechazó: hay una
+regla que obliga a que toda jornada esté entre 1 y 11, en cuatro tablas. Hizo
+bien en rechazarlo. Eso llevó al plan que se había descartado por laborioso y
+que resultó ser el bueno: `app.stats_previas`, con su propio cargador.
+
+La ventaja no es de orden, es de seguridad. `app.cargar_partido`, además de
+guardar números, **reactiva a los jugadores del acta y los mueve al club en
+el que jugaron**. Para un partido de esta semana eso mantiene las plantillas
+al día solas; para uno de agosto habría devuelto a la plantilla a los 28 que
+se dieron de baja por estar vendidos o cedidos —jugaron en agosto, el sistema
+los ve jugando, los reactiva, y como ya no juegan en Primera nada los vuelve
+a dar de baja—. `app.cargar_historico` no escribe en `club_players` ni una
+vez, así que eso no puede pasar. Comprobado con el partido más viejo que hay,
+el del 15 de agosto: 44 jugadores guardados, **0 fichas tocadas**.
+
+**Un aviso para quien venga después: el contador de llamadas miente.**
+`app.highlightly` apunta la llamada ANTES de hacerla, así que si la petición
+falla, el apunte se deshace con ella. El 3/12 la cuota de RapidAPI se agotó a
+mitad de carga, y la primera versión de `app.cargar_historico_tanda` hizo lo
+que estaba escrito: apuntar el fallo y seguir con el siguiente partido. Setenta
+y nueve veces. El freno por número de llamadas no frenó nada porque miraba un
+contador que decía 88 cuando el de RapidAPI iba por más de 160. Unas 80
+llamadas tiradas.
+
+Arreglado: la tanda **para en seco** ante un 429 o cualquier mensaje de cuota,
+porque eso no es problema de un partido sino de todos. **El freno de verdad es
+lo que responde la API, no el contador de casa.**
+
+Quedó a medias: 60 partidos de 139. El resto, al día siguiente. Los datos no
+se enseñan hasta que estén los 139: media temporada presentada como temporada
+entera es un número falso, que es lo único que este proyecto no se permite.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
