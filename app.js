@@ -1626,12 +1626,28 @@ async function renderPlantilla(){
 
   if(!editable) return;
 
+  /* Cambiar de esquema conserva los jugadores que caben en el nuevo.
+
+     Se llevaba el club y el nombre pero se dejaba el identificador del
+     jugador, que es lo único que de verdad lo identifica. El hueco quedaba
+     vacío en pantalla y el club seguía contando como usado: un club fantasma,
+     bloqueado por un jugador que ya no estaba y que por tanto no se podía
+     quitar. Si cambiabas de esquema con medio once puesto, te quedabas sin
+     poder elegir a nadie de esos clubes para el resto de la tarde. */
   $('formSel').addEventListener('change', e => {
     const nf = e.target.value;
     const byPos = {GK:[],DF:[],MF:[],FW:[]};
-    d.slots.forEach(s => byPos[s.pos].push(s));
+    d.slots.forEach(s => { if(s.club_player_id) byPos[s.pos].push(s); });
     const ns = buildSlots(nf);
-    ns.forEach(s => { const pool = byPos[s.pos]; if(pool && pool.length){ const o = pool.shift(); s.club_id = o.club_id; s.player_name = o.player_name; } });
+    ns.forEach(s => {
+      const pool = byPos[s.pos];
+      if(pool && pool.length){
+        const o = pool.shift();
+        s.club_id = o.club_id;
+        s.club_player_id = o.club_player_id;
+        s.player_name = o.player_name;
+      }
+    });
     d.formation = nf; d.slots = ns; d.dirty = true;
     renderPlantilla();
   });
