@@ -31,6 +31,13 @@ ejecutándolo, no leyéndolo.
   resultados.
 - Rama de trabajo: `claude/game-ui-gameplay-focus-k22mhu`. A `main` solo se
   fusiona para publicar.
+- **La cuota de la API no se apura nunca, y menos en día de partido.** Son 100
+  llamadas al día y se renuevan a la 01:00 hora española. El 4/12, día del
+  estreno, se gastaron las 100 cargando el histórico y esa noche el ciclo se
+  quedó sin poder cargar el primer partido de la jornada. El trabajo de fondo
+  —histórico, repasos— **siempre** deja margen; `app.cargar_historico_tanda`
+  para sola en 75 por eso. Lo urgente es el partido de hoy, nunca lo de hace
+  tres meses.
 - **La base falsa de `pruebas/` tiene que comportarse como la de verdad**, no
   más generosa. Si la real filtra por permisos o devuelve un campo, la falsa
   también. Esto ha mordido dos veces en tres días: una escondió que el botón
