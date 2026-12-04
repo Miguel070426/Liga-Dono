@@ -1859,6 +1859,42 @@ igual que cuando no devolvía el identificador del once y escondió que el
 botón de confirmar estaba roto. **Una base falsa más generosa que la de
 verdad convierte las pruebas en un sello de goma.**
 
+## Tocar la jornada en el panel era una trampa (4/12)
+
+Miguel puso sin querer la jornada 2 en el panel de dirección y la devolvió a
+la 1. Lo contó él mismo. No rompió nada —comprobadas las dieciocho cosas que
+el panel puede cambiar, todas en su sitio— pero destapó algo que yo había
+creado esa misma mañana sin verlo.
+
+Cambiar `current_jornada` dispara `app.marcar_apertura_de_jornada`, que
+repone `jornada_desde` a «ahora». Y esa marca es la que usa el ciclo para
+decidir si un partido se jugó **antes de que nadie pudiera alinear**; desde
+esa mañana, esos partidos se sacan solos de la jornada.
+
+Juntando las dos cosas: si llega a tocar la jornada a las 23:00, con el
+Alavés-Espanyol ya jugado, el sistema habría visto ese partido como
+«adelantado» y lo habría sacado él solo de la jornada 1. Sin preguntar y sin
+que nadie se enterara hasta ver la clasificación.
+
+Dos cerrojos, porque uno solo no bastaba:
+
+1. **Volver atrás de jornada ya no repone la marca.** Rectificar es una
+   corrección, no una apertura. Solo avanzar abre jornada. Probado haciendo
+   1 → 2 → 1 → 2 y deshaciéndolo: al volver no se mueve, al avanzar sí.
+2. **Con la jornada cerrada ya no se saca ningún partido solo.** El sentido de
+   excluir un adelantado es que nadie elija sabiendo el resultado; cerrada la
+   jornada ya nadie puede elegir, así que sacarlo no protege a nadie y solo
+   cambiaría el resultado por la espalda. A partir de ahí, a mano y
+   decidiéndolo una persona.
+
+Y la marca se devolvió al 27/11, que es cuando la jornada 1 pasó a apuntar a
+la ronda 15.
+
+**La lección**, que es la misma de siempre en este proyecto: automatizar algo
+no solo lo hace más cómodo, también convierte botones que antes eran
+inofensivos en botones peligrosos. Al hacer automática la exclusión por la
+mañana no miré qué otros caminos llegaban a esa marca.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
