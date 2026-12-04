@@ -147,9 +147,34 @@ desde el panel; nadie los calcula solo.
 
    Y antes de construir nada: comprobar que con seis equipos salen historias
    distintas cada semana y no siempre la misma.
-5. **Quitar las mayúsculas del titular del hero** («DESCANSAS ESTA JORNADA»,
+5. **La fila de elegir jugador, a dos líneas (opción A).** Decidido el 4/12
+   mirando maquetas. La segunda línea iba amontonada —club, rival y cinco
+   números— y con nombres largos **se cortaba**: «Racing de Santander · 🏠
+   Deportivo 11⚽ 4🟨 889′ e...». Los minutos, que es el dato que más sirve,
+   se quedaban fuera.
+
+   Queda así: nombre arriba, «club · 🏠 rival» en la segunda, y los números en
+   la tercera. La fila pasa de 48 a 62 px.
+
+   Se le ofreció también meter los números en una columna a la derecha, más
+   fácil de comparar de un vistazo, y lo descartó con mejor argumento que el
+   mío: una columna solo cabe un número, y **este juego tiene ocho
+   categorías**, así que no existe un número que resuma a un jugador. El que
+   busca portero quiere portería a cero y el que busca defensa quiere
+   tarjetas. «Que cada uno busque lo que quiera», dijo, y tiene razón.
+
+   **Lo que falta por decidir antes de tocar nada:** esa misma fila se usa en
+   el buscador Y en la alineación propia. A 62 px, la pantalla de tu once
+   crece unos 150 px de scroll. Hay que maquetar las dos y ver si conviene el
+   mismo estilo en los dos sitios o no. Media hora de maquetas.
+
+   Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
+   datos inventados**, con nombres cortos y estadísticas iguales. Por eso
+   dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
+   ocho baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+6. **Quitar las mayúsculas del titular del hero** («DESCANSAS ESTA JORNADA»,
    `.bs-name` en app.css). Se quedó sin cambiar el 3/12 cuando se quitaron
    las del resto y ahora es lo único que grita en toda la pantalla.
-6. Pendientes suyos en Supabase: borrar las dos cuentas de prueba sueltas
+7. Pendientes suyos en Supabase: borrar las dos cuentas de prueba sueltas
    (`uprueba@` y `zz-prueba-longitud@`) y activar la protección de contraseñas
    filtradas (*Authentication → Sign In / Providers*, no *Database → Policies*).
