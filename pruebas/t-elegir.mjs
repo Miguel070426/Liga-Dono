@@ -76,13 +76,20 @@ const abierto = await p.evaluate(() => ({
   cuenta: document.getElementById('pickCuenta').textContent.trim(),
   filas: document.querySelectorAll('.pick-fila').length,
   filtroClubVacio: document.getElementById('pickClub').value === '',
-  avisoVisible: !document.getElementById('pickAviso').classList.contains('hidden')
+  avisoVisible: !document.getElementById('pickAviso').classList.contains('hidden'),
+  avisoTexto: document.getElementById('pickAviso').textContent.trim()
 }));
 check('se abre la lista de esa posición', /DELANTERO/i.test(abierto.titulo), abierto.titulo);
 check('con todos los delanteros de la liga, no los de un club',
   abierto.filas === 60, abierto.cuenta);
 check('y el filtro de club empieza sin filtrar', abierto.filtroClubVacio);
-check('con datos de temporada no sale el aviso de «aún no hay»', !abierto.avisoVisible);
+// Con números a la vista hay que decir DE QUIÉN son: son de LaLiga, no de
+// nuestra liga, y alguien que lea «15 goles» pensará que los metió aquí.
+check('con datos ya no dice que no los hay',
+  !/aún no hay/i.test(abierto.avisoTexto), '«' + abierto.avisoTexto + '»');
+check('y aclara que los números son de LaLiga, no de la nuestra',
+  /laliga/i.test(abierto.avisoTexto) && /no en la nuestra/i.test(abierto.avisoTexto),
+  '«' + abierto.avisoTexto + '»');
 await p.screenshot({ path: 'pruebas/salida/elegir-2-lista.png', fullPage: false });
 
 // Cada fila dice de dónde es y qué lleva hecho: eso es lo que sustituye a
@@ -194,7 +201,7 @@ await p2.click('.slotPick');
 await p2.waitForSelector('#selector:not(.hidden)');
 await p2.waitForTimeout(400);
 const vacia = await p2.evaluate(() => ({
-  aviso: !document.getElementById('pickAviso').classList.contains('hidden'),
+  aviso: /aún no hay/i.test(document.getElementById('pickAviso').textContent),
   filas: document.querySelectorAll('.pick-fila').length,
   sinDatos: document.querySelectorAll('.pick-sin').length,
   primero: document.querySelector('.pick-fila .pick-nom').textContent.trim()

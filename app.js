@@ -1460,7 +1460,17 @@ function pintarSelector(){
     ? `${cc.casa ? '🏠 en casa contra' : '✈️ fuera contra'} ${escudoClub(cc.rival, 'esc-rival')} <strong>${esc(clubName(cc.rival))}</strong>`
     : '';
   cab.classList.toggle('hidden', !(cc && cc.rival));
-  $('pickAviso').classList.toggle('hidden', hayDatos);
+  /* De quién son estos números.
+
+     Son de LaLiga, no de nuestra liga, y eso hay que decirlo o alguien verá
+     «15 goles» y creerá que los metió en nuestra competición, que no ha
+     empezado. El aviso que había solo salía cuando no había nada que enseñar;
+     ahora también cuando lo hay, que es cuando puede confundir. */
+  const aviso = $('pickAviso');
+  aviso.textContent = hayDatos
+    ? 'Goles, asistencias, tarjetas y minutos en LaLiga esta temporada. No en la nuestra.'
+    : 'Aún no hay estadísticas: la liga no ha empezado.';
+  aviso.classList.remove('hidden');
 }
 
 function wireSelector(){
