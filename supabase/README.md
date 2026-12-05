@@ -1954,6 +1954,69 @@ terminadas». De paso, los `sum()` sobre cero filas devolvían `null` y `null =
 0` no es cierto, así que una liga recién empezada también daba MAL; van con
 `coalesce`. Las ocho pruebas pasan.
 
+## «No jugó» se le decía a medio equipo (5/12)
+
+Miguel, el sábado de la primera jornada: si un jugador no juega su partido,
+¿sale en rojo o algo, para que no parezca que aún falta por jugar? Buscando
+eso apareció lo contrario, y era peor.
+
+El juego marcaba «· no jugó» y apagaba la fila al 45% a todo jugador cuyo
+club tuviera `club_stats.played = false`. Y esa columna vale false por dos
+motivos que no se parecen en nada: porque el partido se ha sacado de la
+jornada, y porque **todavía no se ha jugado**. `app.cerrar_datos_de_club` la
+rellena en cada vuelta del ciclo con los partidos terminados hasta ese
+momento, así que a mitad de jornada casi todos los clubes están a false. Esa
+tarde, con tres de los diez partidos disputados:
+
+| Club | Marcados «no jugó» de 11 |
+|---|---|
+| Cheetos Pandilla | 9 |
+| Deportivo de Brujas | 8 |
+| La Subia CF | 8 |
+| Null City | 8 |
+| Real Paskdrid | 8 |
+| Real Tabardillo | 7 |
+
+Todos esos jugaban el domingo o el lunes. A quien abría «Ver las dos
+alineaciones» el sábado por la noche el juego le decía que le habían dejado
+tirados ocho de sus once.
+
+**Lo que se hizo.** Tres estados en vez de uno, y el estado de verdad sale de
+los partidos de la jornada —`jornada_partidos`, que ya devuelve `estado`,
+`cargado`, `excluido`, `motivo` y `comienza`—, no de `played`:
+
+- **Su partido no se ha jugado:** fila en su color normal y, debajo del club,
+  «juega dom 6 dic 16:15». Apagarlo era el fallo: lo que todavía puede sumar
+  no se apaga.
+- **Su club jugó y él no salió:** «no jugó» en rojo (`--red-text`). Este es el
+  que preguntaba Miguel, y es el que de verdad hacía falta distinguir: un cero
+  que ya no va a cambiar.
+- **El partido está fuera de la jornada:** apagado y con el motivo, como ya
+  estaba desde el 4/12.
+
+**Lo que NO se tocó: las cuentas.** Los subpuntos se siguen calculando con
+`played`, que es exactamente lo que hace `slot_contrib` en la base de datos.
+Esto era un cambio de lo que se lee, no del reglamento, y la batería lo
+vigila: si el desglose dejara de cuadrar con el resultado oficial, el juego ya
+lo dice solo, y la prueba comprueba que no lo dice.
+
+**La guarda que importa.** `estadoDelClub` no dice nada cuando la lista de
+partidos viene vacía. Sin eso, un fallo al pedirla habría marcado a los once
+con «no juega esta jornada», que es el mismo fallo multiplicado por once. Va
+probado con la lista rota a propósito.
+
+Batería nueva: `pruebas/t-estados.mjs`, doce comprobaciones. Y los nombres de
+club de la base falsa son los reales, así que el ancho sí se midió con
+«Deportivo de La Coruña · juega mié 9 dic 00:14», que es el caso peor: cabe en
+una línea a 390 px.
+
+### Lo que esto deja pendiente
+
+`club_stats.played` sigue significando dos cosas distintas, y ahora hay dos
+sitios que saben la diferencia: la pantalla, y nadie más. Si algún día hace
+falta la distinción en la base —para el diario estadístico, por ejemplo— lo
+limpio es una columna aparte, no deducirlo otra vez.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

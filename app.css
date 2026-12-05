@@ -701,6 +701,22 @@ button.btn.wide{ width:100%; }
      sí suma, que es lo que se viene a mirar. */
   table.dg .cero{ color:rgba(244,241,230,0.25); }
   table.dg tr.no-jugo td{ opacity:0.5; }
+
+  /* ---------- EN QUÉ PUNTO ESTÁ CADA JUGADOR ---------- */
+  /* Tres estados y tres pintas distintas, porque antes los tres se veían
+     igual de apagados y el que todavía tenía partido parecía descartado:
+
+     - `pendiente`: su partido no se ha jugado. Se deja en su color normal,
+       solo con la hora debajo. Apagarlo era el fallo: lo que aún puede sumar
+       no se apaga.
+     - `sin-minutos`: su partido se jugó y él no salió. Cero definitivo, en
+       rojo, que es lo que había que poder distinguir de un cero pendiente.
+     - `fuera`: el partido no cuenta en esta jornada. Apagado, como estaba. */
+  tr.est-pendiente .est-txt{ color:var(--chalk-dim); }
+  tr.est-sin-minutos td{ opacity:0.75; }
+  tr.est-sin-minutos .est-txt{ color:var(--red-text); font-weight:600; }
+  tr.est-fuera td{ opacity:0.45; }
+  tr.est-fuera .est-txt{ color:var(--chalk-dim); font-style:italic; }
   table.dg tr.dg-total td{
     border-top:2px solid var(--gold-dim); color:var(--gold); font-weight:bold; font-size:13px;
   }

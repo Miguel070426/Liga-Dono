@@ -49,7 +49,7 @@ ejecutándolo, no leyéndolo.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — cuatro baterías con Playwright contra una base falsa.
+- `pruebas/` — nueve baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -171,7 +171,7 @@ desde el panel; nadie los calcula solo.
    Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
    datos inventados**, con nombres cortos y estadísticas iguales. Por eso
    dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
-   ocho baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+   nueve baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
 6. **Quitar las mayúsculas del titular del hero** («DESCANSAS ESTA JORNADA»,
    `.bs-name` en app.css). Se quedó sin cambiar el 3/12 cuando se quitaron
    las del resto y ahora es lo único que grita en toda la pantalla.

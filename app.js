@@ -613,13 +613,16 @@ function destellar(motivo){
 
 async function jornadaData(j){
   if(S.cache[j]) return S.cache[j];
-  const [results, lineups, clubStats, playerStats] = await Promise.all([
-    DB.results(j), DB.lineups(j), DB.clubStats(j), DB.playerStats(j)
+  // Los partidos entran aquí porque sin ellos no se puede decir si un jugador
+  // no ha puntuado o es que todavía no ha jugado. Ver `estadoDelClub`.
+  const [results, lineups, clubStats, playerStats, partidos] = await Promise.all([
+    DB.results(j), DB.lineups(j), DB.clubStats(j), DB.playerStats(j),
+    DB.matchesOfJornada(j).catch(() => [])
   ]);
   // por ficha de jugador: una sola entrada aunque lo hayan elegido varios
   const byPlayer = {};
   playerStats.forEach(r => { byPlayer[r.club_player_id] = r; });
-  S.cache[j] = { results, lineups, clubStats, playerStats, byPlayer };
+  S.cache[j] = { results, lineups, clubStats, playerStats, byPlayer, partidos };
   return S.cache[j];
 }
 function invalidate(j){ if(j === undefined) S.cache = {}; else delete S.cache[j]; }
@@ -815,6 +818,57 @@ function catboxHtml(fr){
     </div>
   </div>`;
 }
+/* ============================================================
+   TRES COSAS QUE SE DECÍAN IGUAL
+   ============================================================
+   `club_stats.played` vale false por dos motivos muy distintos: porque el
+   partido se ha sacado de la jornada, y porque todavía no se ha jugado. El
+   ciclo rellena esa tabla en cada vuelta con los partidos terminados hasta
+   ese momento, así que a mitad de jornada casi todos los clubes están a
+   false. El juego decía «no jugó» de todos ellos y apagaba la fila: el 5/12,
+   con tres de diez partidos jugados, eran entre siete y nueve de los once
+   jugadores de cada manager. A quien mira el sábado por la noche eso le dice
+   que le han dejado tirado medio equipo cuando en realidad juega el domingo.
+
+   El estado de verdad sale de los partidos de la jornada, que el juego ya
+   tiene cargados. Esto NO cambia ninguna cuenta: los subpuntos se siguen
+   calculando igual, con `played`, que es lo mismo que hace la base de datos.
+   Lo único que cambia es lo que se lee.                                    */
+function cuandoJuega(p){
+  if(!p || !p.comienza) return 'aún no ha jugado';
+  const d = new Date(p.comienza);
+  return `juega ${DIA_CORTO[d.getDay()]} ${d.getDate()} ${MES_CORTO[d.getMonth()]} ` +
+    d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Devuelve en qué punto está el club dentro de la jornada. `clase` es para el
+// CSS y `texto` es lo que se lee debajo del nombre; vacío significa que no hay
+// nada que explicar porque su partido ya está contado.
+function estadoDelClub(clubId, partidos){
+  if(!clubId) return { clase: '', texto: '' };
+  // Si la lista de partidos no ha llegado no se sabe nada, y lo que no se sabe
+  // no se dice: sin esto, un fallo al pedirla marcaría a los once con «no
+  // juega esta jornada», que es peor que el fallo que se vino a arreglar.
+  if(!partidos || !partidos.length) return { clase: '', texto: '' };
+  const p = partidos.find(x => x.local_club === clubId || x.visitante_club === clubId);
+  if(!p)          return { clase: 'fuera',     texto: 'no juega esta jornada' };
+  if(p.excluido)  return { clase: 'fuera',     texto: p.motivo || 'partido fuera de la jornada' };
+  if(p.estado !== 'Finished') return { clase: 'pendiente', texto: cuandoJuega(p) };
+  if(!p.cargado)  return { clase: 'pendiente', texto: 'terminado, faltan los datos' };
+  return { clase: '', texto: '' };
+}
+
+// Y lo mismo para el jugador. Si su club ya jugó y él no tiene minutos, es un
+// cero definitivo y hay que decirlo: es justo lo que no se distinguía de un
+// cero que todavía puede cambiar.
+function estadoDelJugador(slot, ps, partidos){
+  if(!partidos || !partidos.length) return { clase: '', texto: '' };
+  const e = estadoDelClub(slot.club_id, partidos);
+  if(e.clase) return e;
+  if(!(ps && ps.minutes)) return { clase: 'sin-minutos', texto: 'no jugó' };
+  return { clase: '', texto: '' };
+}
+
 function lineupsHtml(fr, lineups){
   function one(id){
     const lu = lineups.find(l => l.manager_id === id);
@@ -826,10 +880,10 @@ function lineupsHtml(fr, lineups){
           : 'Sin alineación.'}</p></div>`;
     }
     const slots = [...(lu.lineup_slots || [])].sort((a,b) => a.slot - b.slot);
+    const partidos = (S.cache[fr.jornada] || {}).partidos || [];
     const rows = slots.map(s => {
       const ps = (S.cache[fr.jornada]?.byPlayer || {})[s.club_player_id] || {};
-      const cs = (S.cache[fr.jornada]?.clubStats || []).find(c => c.club_id === s.club_id);
-      const out = s.club_id && cs && cs.played === false;
+      const e = estadoDelJugador(s, ps, partidos);
       const bits = [];
       if(ps.goals)         bits.push(`${ps.goals}⚽`);
       if(ps.assists)       bits.push(`${ps.assists}🎯`);
@@ -837,9 +891,10 @@ function lineupsHtml(fr, lineups){
       if(ps.red)           bits.push('🟥');
       if(ps.shots)         bits.push(`${ps.shots}🥅`);
       if(ps.minutes)       bits.push(`${ps.minutes}'`);
-      return `<tr${out ? ' style="opacity:.45;"' : ''}>
+      return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
         <td><span class="pos-tag pos-${s.pos}">${s.pos}</span></td>
-        <td>${esc(s.player_name || '—')}<br><span class="club-tag">${escudoClub(s.club_id, 'esc-mini')}${esc(clubName(s.club_id) || 'sin club')}${out ? ' · no jugó' : ''}</span></td>
+        <td>${esc(s.player_name || '—')}<br><span class="club-tag">${escudoClub(s.club_id, 'esc-mini')}${esc(clubName(s.club_id) || 'sin club')}${
+          e.texto ? ` · <span class="est-txt">${esc(e.texto)}</span>` : ''}</span></td>
         <td style="text-align:right;white-space:nowrap;">${bits.join(' ') || '<span class="club-tag">—</span>'}</td>
       </tr>`;
     }).join('');
@@ -893,14 +948,18 @@ function desgloseHtml(fr, managerId, lu){
 
   const suma = {};
   CATS.forEach(c => suma[c.key] = 0);
+  const partidos = cache.partidos || [];
   const filas = slots.map(s => {
     const ps = (cache.byPlayer || {})[s.club_player_id] || {};
     const cs = (cache.clubStats || []).find(c => c.club_id === s.club_id);
+    // La cuenta sigue saliendo de `played`, igual que en la base de datos. El
+    // estado es solo para contarlo en cristiano.
     const a = aporteDe(s, ps, cs);
+    const e = estadoDelJugador(s, ps, partidos);
     CATS.forEach(c => suma[c.key] += a[c.key]);
-    return `<tr${a.noJugo ? ' class="no-jugo"' : ''}>
+    return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
       <td class="dg-jug"><span class="pos-tag pos-${s.pos}">${s.pos}</span>
-        ${esc(s.player_name || '—')}${a.noJugo ? '<br><span class="club-tag">su club no jugó</span>' : ''}</td>
+        ${esc(s.player_name || '—')}${e.texto ? `<br><span class="club-tag est-txt">${esc(e.texto)}</span>` : ''}</td>
       ${CATS.map(c => `<td class="num${a[c.key] ? '' : ' cero'}">${a[c.key] || '·'}</td>`).join('')}
     </tr>`;
   }).join('');
