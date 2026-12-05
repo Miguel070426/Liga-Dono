@@ -2063,6 +2063,53 @@ sitios que saben la diferencia: la pantalla, y nadie más. Si algún día hace
 falta la distinción en la base —para el diario estadístico, por ejemplo— lo
 limpio es una columna aparte, no deducirlo otra vez.
 
+### El refresco por partido colgado funcionó solo (noche del 5/12)
+
+Comprobado a las 23:30, sin tocar nada a mano:
+
+- Villarreal 3-1 Real Sociedad y Barcelona 4-1 Celta: los dos `Finished` y con
+  las estadísticas cargadas. El Barcelona terminó sobre las 22:50 y la vuelta
+  del ciclo de las 23:07 lo pilló — con el refresco viejo, de seis horas, se
+  habría quedado esperando a la madrugada.
+- `ultimo_calendario` en las 23:07, movido por el ciclo y no por mí.
+- Ningún aviso de clase `fallo`. Tres de clase `carga`.
+- **49 llamadas a la API en todo el día**, de 39 que iban a las 19:00. Diez más
+  en cuatro horas, con dos partidos cargados de por medio. El refresco nuevo no
+  se dispara: pide una llamada por partido colgado, no una por hora, que era
+  justo lo que había que vigilar.
+- Los cruces se movieron a 6-3, 5-4 y 7-4, y `played` sigue en false. Correcto:
+  la jornada no termina hasta el Sevilla–Málaga del lunes.
+
+### Y la comprobación que faltaba para la regla de minutos: el dato aguanta
+
+La regla de los minutos se cuelga del campo `minutes` de la API, y el 5/12 por
+la tarde solo había tres partidos para juzgarlo. Con cinco cargados hay 222
+registros y el cuadro es limpio:
+
+- **El box score trae la convocatoria entera**, no solo a los que juegan: 22
+  fichas del Barcelona para ese partido, 16 con minutos y 6 a cero — los
+  suplentes que no salieron. O sea que un cero es un cero de verdad, no un
+  hueco.
+- **El que no está convocado no tiene fila.** Lamine Yamal no aparece en el
+  partido y su última aparición es del 8 de noviembre.
+- **Ningún registro pasa de 90 minutos**, ahora sobre 222 y no sobre 133. La
+  equivalencia «20 minutos = entrar antes del 70» se sostiene.
+
+No hay ni un titular sin minutos. El dato sirve para colgar de él una regla de
+puntuación.
+
+**Y de paso apareció el agujero en carne y hueso.** La Subia CF y Real
+Paskdrid tienen los dos a **Lamine Yamal** en su once. No juega desde el 8 de
+noviembre, no estaba ni convocado — y esta jornada les está dando a cada uno
+los **3 puntos del Barcelona**, que ganó 4-1. Es exactamente lo que Miguel
+señaló por la mañana y exactamente lo que la regla corta a partir de la
+jornada 2. Vale la pena enseñárselo con este nombre y no en abstracto.
+
+Nota al margen: Logan Costa, el del Villarreal que se usó como ejemplo para
+decidir que la regla no entrara esa misma noche, acabó jugando más de 20
+minutos. El argumento de no cambiar las reglas con el partido empezado sigue
+siendo bueno; el ejemplo concreto, resultó que no le habría tocado.
+
 ## Hay que jugar para puntuar (5/12, entra en la jornada 2)
 
 Miguel, el sábado de la jornada 1: «puntos por equipo y portería a 0, debe
