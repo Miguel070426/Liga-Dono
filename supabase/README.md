@@ -1895,6 +1895,65 @@ no solo lo hace más cómodo, también convierte botones que antes eran
 inofensivos en botones peligrosos. Al hacer automática la exclusión por la
 mañana no miré qué otros caminos llegaban a esa marca.
 
+## La jornada no se movía: el calendario se miraba cada 6 horas (5/12)
+
+Miguel, a media tarde del primer día de partidos: «se han jugado dos partidos
+más y no se ha actualizado la jornada, qué pasa».
+
+Tenía razón y el fallo era mío. El ciclo carga un partido **solo cuando lo ve
+`Finished`**, y el estado de los partidos viene del calendario de la API. Ese
+calendario se refrescaba cada 6 horas. El último refresco había sido a las
+14:07; a las 18:45, con el Racing–Deportivo (14:00) y el Rayo–Levante (16:15)
+ya terminados hacía rato, la base seguía creyendo que el primero estaba en la
+primera parte y el segundo sin empezar. El ciclo pasaba cada hora, miraba, no
+veía ningún partido terminado y se iba.
+
+Seis horas es un intervalo razonable de lunes a jueves, cuando no se juega.
+En sábado es justo lo contrario: entre las 14:00 y las 23:00 terminan cinco
+partidos, y cada uno puede quedarse hasta seis horas sin contarse.
+
+**Arreglado:** el calendario se refresca también cuando hay un partido de la
+jornada en curso que empezó hace entre 2 y 24 horas y sigue sin figurar como
+terminado. Dos horas porque un partido dura hora y cincuenta; veinticuatro
+para no quedarse mirando eternamente uno aplazado. Y se exige media hora desde
+el último refresco, para que dos ciclos seguidos no gasten dos llamadas.
+
+```sql
+if ult_cal is null or ult_cal < now() - interval '6 hours'
+   or (ult_cal < now() - interval '30 minutes' and exists (
+         select 1 from hl_matches hm2
+         join jornada_rondas jr2 on jr2.ronda = hm2.ronda
+         where jr2.league_id = lg and jr2.jornada = j
+           and hm2.comienza between now() - interval '24 hours' and now() - interval '2 hours'
+           and hm2.estado is distinct from 'Finished')) then
+```
+
+**Lo que cuesta en cuota:** una llamada más por partido colgado, no una por
+hora. En cuanto el refresco lo pone en `Finished`, la condición deja de
+cumplirse. El caso malo es un partido que se suspende de verdad y se queda sin
+terminar: entonces son hasta 22 llamadas repartidas en el día que dura la
+ventana. El tope diario del ciclo (80) lo contiene de sobra.
+
+**Lo que se hizo a mano ese día**, además del arreglo: forzar un
+`app.refrescar_calendario()` y una vuelta de `app.ciclo`, que cargó los dos
+partidos. Los tres cruces de la jornada 1 pasaron a 6-5 provisional con tres
+de los diez partidos de Primera jugados.
+
+### Un efecto secundario: la autocomprobación daba un falso MAL
+
+`app.comprobar_jornada` comparaba la clasificación con **todos** los cruces
+con datos. Desde que la clasificación solo cuenta la jornada cuando termina
+entera (3/12), esa comparación está mal a propósito: a mitad de jornada hay
+cruces con datos y la clasificación todavía a cero. El panel decía «MAL» con
+todo correcto, que es la peor clase de alarma: la que enseña a no hacer caso
+de las alarmas.
+
+Ahora compara contra los cruces con `played`, que es justo el criterio que usa
+la clasificación, y se llama «la clasificación cuadra con las jornadas
+terminadas». De paso, los `sum()` sobre cero filas devolvían `null` y `null =
+0` no es cierto, así que una liga recién empezada también daba MAL; van con
+`coalesce`. Las ocho pruebas pasan.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
