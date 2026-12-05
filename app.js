@@ -834,39 +834,68 @@ function catboxHtml(fr){
    tiene cargados. Esto NO cambia ninguna cuenta: los subpuntos se siguen
    calculando igual, con `played`, que es lo mismo que hace la base de datos.
    Lo único que cambia es lo que se lee.                                    */
+const DIA_LARGO = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+// «juega sáb 5 dic 18:30» tiene dos problemas y los dos se vieron en el móvil
+// de Miguel: ocupa tanto que parte la línea en dos con los clubes de nombre
+// largo, y dentro de una misma jornada la fecha sobra, porque todo cae en la
+// misma semana. Con «hoy», «mañana» y el día de la semana cabe de sobra y se
+// lee antes. La fecha entera solo vuelve si el partido está a más de una
+// semana, que es cuando sí hace falta.
 function cuandoJuega(p){
-  if(!p || !p.comienza) return 'aún no ha jugado';
+  if(!p || !p.comienza) return 'por jugar';
   const d = new Date(p.comienza);
-  return `juega ${DIA_CORTO[d.getDay()]} ${d.getDate()} ${MES_CORTO[d.getMonth()]} ` +
-    d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dia = new Date(d);  dia.setHours(0, 0, 0, 0);
+  const dias = Math.round((dia - hoy) / 86400000);
+  if(dias === 0) return `hoy ${hora}`;
+  if(dias === 1) return `mañana ${hora}`;
+  if(dias > 1 && dias < 7) return `${DIA_CORTO[d.getDay()]} ${hora}`;
+  return `${d.getDate()} ${MES_CORTO[d.getMonth()]} ${hora}`;
 }
 
 // Devuelve en qué punto está el club dentro de la jornada. `clase` es para el
 // CSS y `texto` es lo que se lee debajo del nombre; vacío significa que no hay
 // nada que explicar porque su partido ya está contado.
 function estadoDelClub(clubId, partidos){
-  if(!clubId) return { clase: '', texto: '' };
+  if(!clubId) return { clase: '', corto: '', largo: '' };
   // Si la lista de partidos no ha llegado no se sabe nada, y lo que no se sabe
   // no se dice: sin esto, un fallo al pedirla marcaría a los once con «no
   // juega esta jornada», que es peor que el fallo que se vino a arreglar.
-  if(!partidos || !partidos.length) return { clase: '', texto: '' };
+  if(!partidos || !partidos.length) return { clase: '', corto: '', largo: '' };
   const p = partidos.find(x => x.local_club === clubId || x.visitante_club === clubId);
-  if(!p)          return { clase: 'fuera',     texto: 'no juega esta jornada' };
-  if(p.excluido)  return { clase: 'fuera',     texto: p.motivo || 'partido fuera de la jornada' };
-  if(p.estado !== 'Finished') return { clase: 'pendiente', texto: cuandoJuega(p) };
-  if(!p.cargado)  return { clase: 'pendiente', texto: 'terminado, faltan los datos' };
-  return { clase: '', texto: '' };
+  if(!p)          return { clase: 'fuera', corto: 'no cuenta', largo: 'no juega esta jornada' };
+  if(p.excluido)  return { clase: 'fuera', corto: 'no cuenta',
+                           largo: p.motivo || 'partido fuera de la jornada' };
+  if(p.estado !== 'Finished'){
+    // Un partido empezado no «juega sáb 5 dic 18:30»: se está jugando. Lo
+    // vio Miguel el 5/12 con el Villarreal en marcha y su centrocampista
+    // anunciado para una hora que ya había pasado.
+    //
+    // No se mira el estado que trae la API, se mira el reloj: ese estado
+    // puede venir viejo —el calendario se refresca cada tanto, no en
+    // directo— y entonces diría «sin empezar» de un partido en marcha. Pasadas
+    // tres horas ya no se dice que se está jugando, porque ningún partido dura
+    // tanto: si sigue sin constar terminado, es que faltan los datos.
+    const desde = p.comienza ? (Date.now() - new Date(p.comienza)) / 3600000 : -1;
+    if(desde >= 0 && desde < 3) return { clase: 'jugando',   corto: 'jugando',   largo: '' };
+    if(desde >= 3)              return { clase: 'pendiente', corto: 'sin datos', largo: '' };
+    return { clase: 'pendiente', corto: cuandoJuega(p), largo: '' };
+  }
+  if(!p.cargado)  return { clase: 'pendiente', corto: 'sin datos', largo: '' };
+  return { clase: '', corto: '', largo: '' };
 }
 
 // Y lo mismo para el jugador. Si su club ya jugó y él no tiene minutos, es un
 // cero definitivo y hay que decirlo: es justo lo que no se distinguía de un
 // cero que todavía puede cambiar.
 function estadoDelJugador(slot, ps, partidos){
-  if(!partidos || !partidos.length) return { clase: '', texto: '' };
+  if(!partidos || !partidos.length) return { clase: '', corto: '', largo: '' };
   const e = estadoDelClub(slot.club_id, partidos);
   if(e.clase) return e;
-  if(!(ps && ps.minutes)) return { clase: 'sin-minutos', texto: 'no jugó' };
-  return { clase: '', texto: '' };
+  if(!(ps && ps.minutes)) return { clase: 'sin-minutos', corto: 'no jugó', largo: '' };
+  return { clase: '', corto: '', largo: '' };
 }
 
 function lineupsHtml(fr, lineups){
@@ -891,11 +920,20 @@ function lineupsHtml(fr, lineups){
       if(ps.red)           bits.push('🟥');
       if(ps.shots)         bits.push(`${ps.shots}🥅`);
       if(ps.minutes)       bits.push(`${ps.minutes}'`);
+      // El apunte va a la derecha, en el hueco donde antes solo había un
+      // guión. Pegado al nombre del club partía la línea en dos con «Atlético
+      // de Madrid» y el móvil de Miguel lo enseñó el 5/12. Aquí no se parte
+      // nunca y además se lee donde se va a mirar: la columna que contesta
+      // «¿qué ha hecho este?».
+      const derecha = bits.length
+        ? bits.join(' ')
+        : (e.corto ? `<span class="est-txt">${esc(e.corto)}</span>`
+                   : '<span class="club-tag">—</span>');
       return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
         <td><span class="pos-tag pos-${s.pos}">${s.pos}</span></td>
         <td>${esc(s.player_name || '—')}<br><span class="club-tag">${escudoClub(s.club_id, 'esc-mini')}${esc(clubName(s.club_id) || 'sin club')}${
-          e.texto ? ` · <span class="est-txt">${esc(e.texto)}</span>` : ''}</span></td>
-        <td style="text-align:right;white-space:nowrap;">${bits.join(' ') || '<span class="club-tag">—</span>'}</td>
+          e.largo ? ` · <span class="est-txt">${esc(e.largo)}</span>` : ''}</span></td>
+        <td class="est-col">${derecha}</td>
       </tr>`;
     }).join('');
     return `<div><h3>${esc(m.club_name)} <span class="club-tag">· ${esc(formacionBonita(lu.formation))}</span></h3><table>${rows}</table>
@@ -959,7 +997,7 @@ function desgloseHtml(fr, managerId, lu){
     CATS.forEach(c => suma[c.key] += a[c.key]);
     return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
       <td class="dg-jug"><span class="pos-tag pos-${s.pos}">${s.pos}</span>
-        ${esc(s.player_name || '—')}${e.texto ? `<br><span class="club-tag est-txt">${esc(e.texto)}</span>` : ''}</td>
+        ${esc(s.player_name || '—')}${(e.largo || e.corto) ? `<br><span class="club-tag est-txt">${esc(e.largo || e.corto)}</span>` : ''}</td>
       ${CATS.map(c => `<td class="num${a[c.key] ? '' : ' cero'}">${a[c.key] || '·'}</td>`).join('')}
     </tr>`;
   }).join('');

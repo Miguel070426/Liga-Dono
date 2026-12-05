@@ -2005,10 +2005,56 @@ partidos viene vacía. Sin eso, un fallo al pedirla habría marcado a los once
 con «no juega esta jornada», que es el mismo fallo multiplicado por once. Va
 probado con la lista rota a propósito.
 
-Batería nueva: `pruebas/t-estados.mjs`, doce comprobaciones. Y los nombres de
-club de la base falsa son los reales, así que el ancho sí se midió con
-«Deportivo de La Coruña · juega mié 9 dic 00:14», que es el caso peor: cabe en
-una línea a 390 px.
+### Y entonces llegó la captura de Miguel
+
+La primera versión se publicó a las 19:15 y Miguel mandó una foto de su móvil
+a las 19:28. Dos cosas que ninguna de las dieciséis comprobaciones había
+visto, porque las dos solo existen fuera del navegador de las pruebas:
+
+**«Jon Aramburu · Real Sociedad · juega sáb 5 dic 18:30»**, a las 19:28, con
+ese partido en marcha. Anunciaba como futura una hora que ya había pasado. Lo
+que faltaba era el cuarto estado: el partido que se está jugando ahora mismo.
+Y no se mira el `estado` que trae la API —que puede venir viejo, porque el
+calendario no se refresca en directo—, se mira el reloj: empezó hace menos de
+tres horas y no consta terminado, luego se está jugando. Pasadas tres horas ya
+no se dice eso, porque ningún partido dura tanto; se dice «sin datos».
+
+**La línea partida.** «Atlético de Madrid · juega dom 6 / dic 21:00» caía en
+dos renglones y dejaba las filas desiguales. Y aquí está lo instructivo: yo
+había medido el ancho, con nombres de club reales, y cabía. Cabía *a 11 px*.
+En el móvil de Miguel esa línea se ve bastante más grande —iOS agranda por su
+cuenta el texto pequeño— y con esa letra no cabe. Medir con los nombres de
+verdad no basta si se mide con un tamaño de letra que el usuario no tiene.
+
+Acortar el texto no resolvía nada: «Atlético de Madrid · juega mañana 21:00»
+son tres caracteres menos que los cuarenta y uno que se partían. Lo que lo
+resuelve es **no pelearse por ese sitio**: el apunte se fue a la columna de la
+derecha, donde ya había un guión esperando. Ahí cabe siempre, no empuja a
+nadie, y encima se lee donde se va a mirar — la columna que contesta «¿qué ha
+hecho este?». La fila no crece ni un píxel.
+
+Queda así, con el texto corto a la derecha y el largo solo cuando hay algo que
+explicar:
+
+| Situación | A la derecha | Debajo del club |
+|---|---|---|
+| Jugó | sus números | — |
+| Su club jugó y él no salió | «no jugó», en rojo | — |
+| Se está jugando ahora | «jugando», en dorado | — |
+| Todavía no ha jugado | «hoy 21:00», «mañana 16:15», «lun 21:00» | — |
+| Empezó hace más de 3 h y no consta | «sin datos» | — |
+| Fuera de la jornada | «no cuenta» | el motivo |
+
+La batería son ahora diecinueve comprobaciones, y dos de ellas vuelven a medir
+el ancho **con la letra forzada a 16 px**, que es más de lo que inflaba el
+móvil de Miguel. Los números de la derecha se quedan al tamaño de la tabla: en
+la primera pasada los bajé a 11 px junto con el apunte y los dejé casi
+ilegibles, que se vio al mirar la captura a doble resolución y no en ninguna
+prueba.
+
+**La lección**, que es la de siempre pero con una vuelta más: «lo he probado
+con datos reales» no es lo mismo que «lo he probado como lo ve él». Los
+nombres eran reales; el tamaño de letra, el de mi navegador.
 
 ### Lo que esto deja pendiente
 

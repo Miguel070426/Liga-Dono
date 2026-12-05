@@ -41,29 +41,38 @@ const sembrar = pg => pg.evaluate(() => {
   Object.assign(D.partidos[0], { estado: 'Finished', cargado: true, goles_local: 2, goles_visitante: 0 });
   Object.assign(D.partidos[1], { estado: 'Finished', cargado: true, goles_local: 1, goles_visitante: 1 });
   Object.assign(D.partidos[3], { excluido: true, motivo: 'aplazado por la Supercopa' });
+  // partidos[4] = clubs[8] vs clubs[9]  → empezó hace una hora: se está jugando
+  // partidos[5] = clubs[10] vs clubs[11] → hoy, más tarde
+  D.partidos[4].comienza = new Date(Date.now() - 3600000).toISOString();
+  D.partidos[5].comienza = new Date(Date.now() + 3 * 3600000).toISOString();
 
   const jugo   = D.clubs[0];   // jugó y su hombre salió
   const banqui = D.clubs[2];   // jugó y su hombre no salió
   const porJugar = D.clubs[4];
   const fuera  = D.clubs[6];
+  const enMarcha = D.clubs[8];
+  const hoyTarde = D.clubs[10];
 
   D.clubStats.push(
     { jornada: 1, club_id: jugo.id,     team_points: 3, clean_sheet: true,  played: true },
     { jornada: 1, club_id: banqui.id,   team_points: 1, clean_sheet: false, played: true },
     { jornada: 1, club_id: porJugar.id, team_points: 0, clean_sheet: false, played: false },
-    { jornada: 1, club_id: fuera.id,    team_points: 0, clean_sheet: false, played: false });
+    { jornada: 1, club_id: fuera.id,    team_points: 0, clean_sheet: false, played: false },
+    { jornada: 1, club_id: enMarcha.id, team_points: 0, clean_sheet: false, played: false },
+    { jornada: 1, club_id: hoyTarde.id, team_points: 0, clean_sheet: false, played: false });
 
   const de = (c, pos) => D.players.find(x => x.club_id === c.id && x.pos === pos);
   const pj = de(jugo, 'GK'), pb = de(banqui, 'DF'),
-        pp = de(porJugar, 'DF'), pf = de(fuera, 'DF');
+        pp = de(porJugar, 'DF'), pf = de(fuera, 'DF'),
+        pm = de(enMarcha, 'MF'), ph = de(hoyTarde, 'MF');
 
   // Solo el que salió tiene números. Los demás no tienen fila, igual que en la
   // base de verdad: el box score solo trae a los que jugaron.
   D.playerStats.push({ jornada: 1, club_player_id: pj.id, goals: 1, assists: 0,
                        yellow: 0, red: 0, fouls: 2, shots: 3, minutes: 90 });
 
-  const slots = [pj, pb, pp, pf].map((x, i) => ({
-    slot: i + 1, pos: i === 0 ? 'GK' : 'DF',
+  const slots = [pj, pb, pp, pf, pm, ph].map((x, i) => ({
+    slot: i + 1, pos: i === 0 ? 'GK' : (i < 4 ? 'DF' : 'MF'),
     club_id: x.club_id, club_player_id: x.id, player_name: x.name }));
   D.lineups.push({ id: 'lYo', jornada: 1, manager_id: yo.id, formation: '1-4-4-2',
                    confirmed: true, simulada: false, lineup_slots: slots });
@@ -76,8 +85,8 @@ const sembrar = pg => pg.evaluate(() => {
                    hg: 2, ha: 0, ht: 0, hp: 4, h0: 3, hf: 2, hmi: 90, hs: 9,
                    ag: 0, aa: 0, at2: 0, ap: 0, a0: 0, af: 0, ami: 0, as2: 0 });
 
-  return { jugo: pj.name, banquillo: pb.name,
-           porJugar: pp.name, fuera: pf.name };
+  return { jugo: pj.name, banquillo: pb.name, porJugar: pp.name, fuera: pf.name,
+           enMarcha: pm.name, hoyTarde: ph.name };
 });
 const esperado = await sembrar(p);
 
@@ -99,6 +108,7 @@ const filas = await p.evaluate(() => {
     out[nombre] = {
       clase: tr.className,
       apunte: tr.querySelector('.est-txt')?.textContent.trim() || '',
+      derecha: tr.querySelector('td:nth-child(3)')?.textContent.trim() || '',
       opacidad: parseFloat(getComputedStyle(td).opacity)
     };
   });
@@ -112,7 +122,7 @@ const f = n => filas[n] || { clase: '(no está la fila)', apunte: '', opacidad: 
 const pj = f(esperado.porJugar);
 check('el que aún no ha jugado NO dice que no jugó',
   !/no jug/i.test(pj.apunte), '«' + pj.apunte + '»');
-check('y dice cuándo juega', /^juega /.test(pj.apunte), '«' + pj.apunte + '»');
+check('y dice cuándo juega', /\d{1,2}:\d{2}$/.test(pj.apunte), '«' + pj.apunte + '»');
 check('y su fila no se apaga', pj.opacidad >= 0.95, 'opacidad ' + pj.opacidad);
 
 // ── EL QUE JUGÓ SU CLUB Y ÉL NO SALIÓ ─────────────────────────────────────
@@ -123,6 +133,26 @@ const rojo = await p.evaluate(() =>
   getComputedStyle(document.querySelector('tr.est-sin-minutos .est-txt')).color);
 check('y va marcado en rojo', /^rgb\(2[0-9]{2}, 1[0-9]{2}, /.test(rojo), rojo);
 
+// ── EL PARTIDO QUE SE ESTÁ JUGANDO AHORA ──────────────────────────────────
+// Lo vio Miguel en el móvil con el Villarreal en marcha: su centrocampista
+// salía anunciado «juega sáb 5 dic 18:30», una hora que ya había pasado.
+const em = f(esperado.enMarcha);
+check('un partido empezado dice que se está jugando',
+  /jugando/i.test(em.apunte), '«' + em.apunte + '»');
+check('y no anuncia una hora que ya ha pasado',
+  !/\d{1,2}:\d{2}/.test(em.apunte), '«' + em.apunte + '»');
+
+// ── LA HORA, EN CORTO ─────────────────────────────────────────────────────
+// La fecha larga partía la línea en dos con los clubes de nombre largo.
+// Dentro de una jornada todo cae en la misma semana, así que sobra.
+const ht = f(esperado.hoyTarde);
+check('el partido de hoy dice «hoy», no la fecha entera',
+  /^hoy \d{1,2}:\d{2}$/.test(ht.apunte), '«' + ht.apunte + '»');
+check('y el de otro día no repite el mes ni el número',
+  !/\bdic\b/.test(pj.apunte), '«' + pj.apunte + '»');
+check('el apunte está en la columna de la derecha, no pegado al club',
+  ht.derecha === ht.apunte, 'derecha: «' + ht.derecha + '»');
+
 // ── EL QUE JUGÓ DE VERDAD ─────────────────────────────────────────────────
 const ju = f(esperado.jugo);
 check('el que jugó no lleva ningún apunte', ju.apunte === '', '«' + ju.apunte + '»');
@@ -131,6 +161,8 @@ check('el que jugó no lleva ningún apunte', ju.apunte === '', '«' + ju.apunte
 const fu = f(esperado.fuera);
 check('el partido fuera de la jornada dice por qué',
   /supercopa/i.test(fu.apunte), '«' + fu.apunte + '»');
+check('y a la derecha dice que no cuenta',
+  /no cuenta/i.test(fu.derecha), '«' + fu.derecha + '»');
 check('y ese sí se apaga', fu.opacidad < 0.6, 'opacidad ' + fu.opacidad);
 
 // ── LAS CUENTAS NO SE HAN MOVIDO ──────────────────────────────────────────
@@ -142,6 +174,42 @@ const desglose = await p.evaluate(() =>
   document.querySelector('.desglose')?.textContent.replace(/\s+/g, ' ').trim() || '(no hay desglose)');
 check('el desglose sigue cuadrando con el resultado oficial',
   !/no cuadra|descuadr/i.test(desglose), desglose.slice(0, 80));
+
+// ── QUE LA LÍNEA NO SE PARTA ──────────────────────────────────────────────
+// La primera versión escribía «Atlético de Madrid · juega dom 6 dic 21:00» y
+// en el móvil de Miguel eso caía en dos líneas, dejando las filas desiguales.
+// Los nombres de club de la base falsa son los de verdad, así que esto se mide
+// con el caso real, no con nombres cortos inventados.
+const partidas = await p.evaluate(() =>
+  [...document.querySelectorAll('.lineupsHolder table:not(.dg) .club-tag')]
+    .filter(n => n.getClientRects().length > 1)
+    .map(n => n.textContent.replace(/\s+/g, ' ').trim()));
+check('ninguna línea de club se parte en dos',
+  partidas.length === 0, partidas.join(' | ') || 'todas en una línea');
+
+// ── Y QUE AGUANTE LA LETRA GRANDE ─────────────────────────────────────────
+// La captura de Miguel traía la letra bastante más grande que los 12 px del
+// CSS —iOS agranda el texto pequeño por su cuenta— y ahí es donde se partía
+// la línea. Así que se mide otra vez con la letra forzada a 16 px, que es más
+// de lo que inflaba su móvil.
+const conLetraGrande = await p.evaluate(() => {
+  const st = document.createElement('style');
+  st.textContent = '.lineups-grid table{font-size:16px !important;}'
+                 + '.lineups-grid .club-tag,.est-col,.est-col .est-txt{font-size:15px !important;}';
+  document.head.appendChild(st);
+  const partidas = [...document.querySelectorAll('.lineupsHolder table:not(.dg) .club-tag')]
+    .filter(n => n.getClientRects().length > 1)
+    .map(n => n.textContent.replace(/\s+/g, ' ').trim());
+  const col = [...document.querySelectorAll('.lineupsHolder .est-col')]
+    .filter(n => n.getClientRects().length > 1).length;
+  const desb = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  st.remove();
+  return { partidas, col, desb };
+});
+check('con la letra grande tampoco se parte la línea del club',
+  conLetraGrande.partidas.length === 0, conLetraGrande.partidas.join(' | ') || 'todas en una línea');
+check('ni el apunte de la derecha', conLetraGrande.col === 0, conLetraGrande.col + ' partidos');
+check('ni se desborda el móvil', conLetraGrande.desb <= 0, conLetraGrande.desb + ' px');
 
 const desborde = await p.evaluate(() =>
   document.documentElement.scrollWidth - document.documentElement.clientWidth);

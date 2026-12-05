@@ -712,7 +712,15 @@ button.btn.wide{ width:100%; }
      - `sin-minutos`: su partido se jugó y él no salió. Cero definitivo, en
        rojo, que es lo que había que poder distinguir de un cero pendiente.
      - `fuera`: el partido no cuenta en esta jornada. Apagado, como estaba. */
+  /* La columna de la derecha: o los números, o el apunte. Nunca se parte.
+     Los números se quedan al tamaño de la tabla —son el dato— y solo el
+     apunte baja a 11 px, que es el tamaño del resto de los apuntes. */
+  .est-col{ text-align:right; white-space:nowrap; }
+  .est-col .est-txt{ font-size:11px; }
   tr.est-pendiente .est-txt{ color:var(--chalk-dim); }
+  /* El que se está jugando ahora mismo es el único que puede cambiar en los
+     próximos minutos, así que es el único que merece color. */
+  tr.est-jugando .est-txt{ color:var(--gold); font-weight:600; }
   tr.est-sin-minutos td{ opacity:0.75; }
   tr.est-sin-minutos .est-txt{ color:var(--red-text); font-weight:600; }
   tr.est-fuera td{ opacity:0.45; }

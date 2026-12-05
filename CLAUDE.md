@@ -172,6 +172,13 @@ desde el panel; nadie los calcula solo.
    datos inventados**, con nombres cortos y estadísticas iguales. Por eso
    dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
    nueve baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+
+   Y el 5/12 esto tuvo una segunda vuelta: una línea medida con nombres de
+   club **reales** se partió igual en el móvil de Miguel, porque la medí a
+   11 px y su iPhone agranda por su cuenta el texto pequeño. Así que al medir
+   un ancho, medirlo con la letra forzada a 15-16 px, no con la del navegador
+   de las pruebas. Y mirar las capturas a doble resolución: a resolución
+   normal no se ve que un texto de 11 px haya quedado ilegible.
 6. **Quitar las mayúsculas del titular del hero** («DESCANSAS ESTA JORNADA»,
    `.bs-name` en app.css). Se quedó sin cambiar el 3/12 cuando se quitaron
    las del resto y ahora es lo único que grita en toda la pantalla.
