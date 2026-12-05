@@ -2063,6 +2063,104 @@ sitios que saben la diferencia: la pantalla, y nadie más. Si algún día hace
 falta la distinción en la base —para el diario estadístico, por ejemplo— lo
 limpio es una columna aparte, no deducirlo otra vez.
 
+## Hay que jugar para puntuar (5/12, entra en la jornada 2)
+
+Miguel, el sábado de la jornada 1: «puntos por equipo y portería a 0, debe
+haber una regla de mínimo de minutos, ¿no?».
+
+Tenía razón y el agujero era exactamente donde él señaló. De las ocho
+categorías, seis salen del box score del jugador y se quedan a cero solas si
+no juega. **Las otras dos salen de `club_stats`**, no del jugador:
+`slot_contrib` solo anula a un jugador si su *club* no jugó o está excluido —
+los minutos no entran en la cuenta. Así que un lesionado en la grada seguía
+dando los 3 puntos de su equipo y el multiplicador entero de portería a cero
+(×3 si es portero). Dos categorías de ocho: **una cuarta parte del juego se
+cobraba sin pisar el campo**.
+
+Lo que más pesa no es el agujero en sí, es lo que le hace al juego: quien no
+toca su once en tres semanas seguía cobrando esa cuarta parte. El ritual de
+poner el once cada viernes valía menos de lo que parecía.
+
+### La regla
+
+| Categoría | Qué hace falta |
+|---|---|
+| Puntos por equipo | jugar al menos un minuto |
+| Portería a 0 | jugar al menos 20 minutos (entrar antes del 70) |
+| Las otras seis | nada nuevo |
+
+Yo había propuesto un solo umbral —un minuto para las dos— por simplicidad.
+Miguel lo corrigió y su versión es mejor: **las dos categorías no miden lo
+mismo**. Los puntos del equipo son el resultado del partido, estuviste o no
+estuviste. La portería a cero es algo que se sostiene durante el partido, y el
+que entra en el 88 no ha sostenido nada. Separarlas no complica el reglamento;
+es que son cosas distintas.
+
+**Comprobado que sus dos maneras de decirlo son la misma:** de los 133
+registros de minutos que hay cargados, ninguno pasa de 90 — la API no cuenta
+el descuento. Luego los minutos son 90 menos el minuto de entrada, y «20
+minutos» y «entrar antes del 70» no se van a contradecir nunca.
+
+**Y la línea separa algo real.** De las 93 actuaciones con minutos de los tres
+partidos cargados: 15 por debajo de 20 minutos, 9 entre 20 y 29, 8 entre 30 y
+59, 61 de 60 para arriba. Uno de cada seis que sale al campo es un cameo que
+se quedaría sin la portería a cero.
+
+Un caso que la regla trata con generosidad, y se deja así a sabiendas: el
+titular que se lesiona y sale en el minuto 25 conserva la portería a cero
+aunque el 0 lo aguantaran los otros sin él. Muchos juegos de fantasy piden 60
+minutos justo por eso. Pasa poco y casi siempre es una lesión; subir a 60
+cargaría de ceros a gente que jugó media hora larga.
+
+### Por qué desde la jornada 2 y no esa misma noche
+
+Miguel quería estrenarla ya. Lo que decidió el asunto fueron dos cosas que
+salieron al mirarlo:
+
+**«Ahora» no significaba «de ahora en adelante».** `fixture_results` y
+`standings` son **vistas**: no hay ningún resultado guardado, se recalcula
+todo cada vez que alguien abre la pantalla. Cambiar `slot_contrib` esa noche
+habría reescrito la jornada 1 entera hacia atrás. Daba la casualidad de que no
+cambiaba ningún número —los 18 jugadores de clubes ya jugados habían hecho los
+90 minutos—, pero quedaban siete partidos por jugar con los onces bloqueados
+desde el viernes.
+
+**Y había un nombre.** Logan Costa, del Villarreal, en el once de La Subia CF,
+con 3 partidos de 13 esta temporada, y el Villarreal jugándose mientras se
+hablaba de esto. De los 66 jugadores elegidos había 12 de clubes aún sin jugar
+que no son titulares fijos, y **cuatro de los doce eran del mismo manager**.
+La regla, estrenada esa noche, le caía encima sobre todo a uno de los seis, y
+justo por haber elegido el viernes con las reglas del viernes.
+
+Una regla buena estrenada quitándole puntos a alguien en mitad de un partido
+deja de discutirse por lo que dice y pasa a discutirse por cómo entró. El
+precio de hacerlo bien es una condición dentro de la fórmula —«esto vale a
+partir de la jornada 2»— y esta nota. Barato.
+
+### Lo que hay que tocar cuando se construya (martes 8/12)
+
+- `slot_contrib`: es la autoridad. La condición de jornada va **dentro**, o
+  reescribe la temporada hacia atrás.
+- `aporteDe` en `app.js`: repite la misma cuenta para el desglose. Si las dos
+  dejan de coincidir, el juego avisa solo de que no cuadra — por eso existe esa
+  comprobación.
+- `app.comprobar_jornada`: añadir la prueba hermana de «club que no jugó no
+  puntúa», esta vez por jugador.
+- La base falsa y una batería que cubra los tres casos: 0 minutos, entre 1 y
+  19, y 20 o más.
+- El texto del reglamento en `index.html`.
+
+**Antes de darla por buena:** la regla se cuelga del campo de minutos de la
+API. El 5/12 solo había tres partidos vistos. Con la jornada 1 entera son diez,
+y hay que mirar que ningún titular venga sin minutos antes de colgar una regla
+de puntuación de ese dato.
+
+**Y va de la mano del botón de rellenar el once** (punto 3 de la lista de
+recordatorios). Hasta ahora el que se despistaba una semana seguía cobrando una
+cuarta parte del juego. A partir de la jornada 2 ya no, y el primero que se vaya
+de puente con tres lesionados en el once se lleva un disgusto. En una liga de
+seis amigos, el que se lleva el disgusto es el candidato a dejarlo.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

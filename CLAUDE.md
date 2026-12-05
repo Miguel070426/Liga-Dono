@@ -79,6 +79,41 @@ Reglas que decidió él el 27/11, y que no se tocan sin preguntarle:
 - El 5º y el 6º terminan tres jornadas antes: juegan su cruce durante las
   semifinales y ahí acaba su temporada.
 
+## Decidido el 5/12: hay que jugar para puntuar (desde la jornada 2)
+
+Lo vio Miguel: de las ocho categorías, seis se quedan a cero solas si su
+jugador no juega, pero **puntos por equipo y portería a cero son del club, no
+del jugador**, así que un lesionado en la grada te las seguía dando enteras.
+Son dos de ocho: una cuarta parte del juego la cobrabas sin que tu hombre
+pisara el campo.
+
+| Categoría | Qué hace falta |
+|---|---|
+| Puntos por equipo | jugar **al menos un minuto** |
+| Portería a 0 | jugar **al menos 20 minutos** (entrar antes del 70) |
+| Las otras seis | nada nuevo |
+
+Dos umbrales distintos a propósito, y la razón es suya: los puntos del equipo
+son el resultado del partido —estuviste o no estuviste— y la portería a cero
+es algo que se sostiene durante el partido, y el que entra en el 88 no ha
+sostenido nada. Comprobado que la API no devuelve nunca más de 90 minutos, así
+que «20 minutos» y «entrar antes del 70» son exactamente la misma regla.
+
+**Entra en la jornada 2, no antes.** Se decidió con la jornada 1 en juego y los
+onces bloqueados desde el viernes: había doce jugadores de clubes sin jugar que
+no son titulares fijos, cuatro de ellos del mismo manager, y uno —Logan Costa,
+3 partidos de 13— con su partido empezado mientras se hablaba de esto.
+Estrenar una regla buena quitándole puntos a alguien a mitad de partido la
+convierte en una discusión sobre cómo entró, no sobre lo que dice.
+
+**Ojo al construirlo:** `fixture_results` y `standings` son **vistas**, no
+tablas. No hay nada guardado, se recalcula todo al abrir la pantalla. Así que
+cambiar `slot_contrib` reescribe hacia atrás toda la temporada: la condición
+«a partir de la jornada 2» hay que escribirla dentro de la regla. Y hay que
+tocar también `aporteDe` en `app.js`, que repite la cuenta para el desglose, y
+añadir a `app.comprobar_jornada` la prueba hermana de la que ya existe:
+«jugador que no jugó no puntúa».
+
 **La liga arranca el viernes 4 de diciembre a las 21:00.** El 27/11 solo
 había 2 de 6 plazas fichadas, así que Miguel decidió retrasarla una semana
 para hacerlo con tiempo. La jornada 1 se movió de la ronda 14 a la 15 y el
