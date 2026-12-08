@@ -38,6 +38,23 @@ ejecutándolo, no leyéndolo.
   —histórico, repasos— **siempre** deja margen; `app.cargar_historico_tanda`
   para sola en 75 por eso. Lo urgente es el partido de hoy, nunca lo de hace
   tres meses.
+- **Al dato que viene de fuera hay que olerlo, no solo cuadrarlo.** El 8/12 la
+  jornada 2 tenía los diez partidos a la misma hora —la API devuelve una fecha
+  de relleno hasta que La Liga publica los horarios— y de ahí salía una hora de
+  cierre el domingo cuando el primer partido era el viernes. Las once baterías
+  en verde y la autocomprobación del panel también: ninguna de las dos se
+  pregunta si el dato de partida tiene sentido, solo si las cuentas cuadran
+  entre sí. Lo cazó Miguel, y eso es exactamente lo que no debe pasar. Cuando
+  algo del mundo real entra en la base —horarios, minutos, marcadores—,
+  preguntarse si es **verosímil**: diez partidos al mismo minuto no existe, un
+  titular sin minutos no existe, un marcador que no se mueve en cuatro horas de
+  partido no existe.
+- **Comprobar contra la base no sirve si lo que está mal es la base.** Ese
+  mismo día le dije a Miguel que la jornada cerraba el viernes, miré la base,
+  vi «domingo» y me corregí **en la dirección equivocada**. Él sabía el dato de
+  fuera. Cuando un dato se pueda contrastar con el mundo (el calendario real de
+  La Liga, lo que dice él), contrastarlo ahí y no solo con lo que tenemos
+  guardado.
 - **La base falsa de `pruebas/` tiene que comportarse como la de verdad**, no
   más generosa. Si la real filtra por permisos o devuelve un campo, la falsa
   también. Esto ha mordido dos veces en tres días: una escondió que el botón
@@ -49,7 +66,7 @@ ejecutándolo, no leyéndolo.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — diez baterías con Playwright contra una base falsa.
+- `pruebas/` — once baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -217,7 +234,7 @@ desde el panel; nadie los calcula solo.
    Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
    datos inventados**, con nombres cortos y estadísticas iguales. Por eso
    dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
-   diez baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+   once baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
 
    Y el 5/12 esto tuvo una segunda vuelta: una línea medida con nombres de
    club **reales** se partió igual en el móvil de Miguel, porque la medí a

@@ -2287,6 +2287,79 @@ entre 29 y 32 tienen minutos. 134 vienen a cero, que son los suplentes que no
 salieron. Ninguna ficha pasa de 90 minutos, así que «20 minutos» y «entrar
 antes del 70» siguen siendo la misma regla. **Ni un titular sin minutos.**
 
+## Los diez partidos a la misma hora (8/12)
+
+Miguel, poco después de publicar la regla de minutos: «míralo bien, el primer
+partido es viernes a las 21, Elche–Sevilla. No puedes cometer esos errores,
+porque si no estoy yo atento el juego es error, y tú eres quien puede estar
+atento a todo, no yo».
+
+Tenía razón en todo, y el fallo era peor de lo que él había visto.
+
+**Lo que pasaba.** La Liga publica los horarios de una jornada unos días
+antes. Hasta entonces la API devuelve los diez partidos **a la misma hora**,
+una fecha de relleno. La jornada 2 los tenía los diez a domingo 13 a las
+17:00. El juego se lo creía y hacía dos cosas malas con ese dato:
+
+1. **Se lo enseñaba a los jugadores** como si fuera bueno: «juega dom 13 dic
+   17:00» para un partido que era el viernes a las 21:00.
+2. **Sacaba de ahí la hora de cierre**, que es el primer partido de la
+   jornada. O sea que la jornada 2 iba a cerrarse el domingo a las 17:00
+   teniendo su primer partido el viernes a las 21:00. **Entre el viernes por
+   la noche y el domingo por la tarde cualquiera podía cambiar su once
+   sabiendo cómo había quedado el Elche–Sevilla.** Eso tumba la promesa que
+   el juego hace por escrito en su propia pantalla.
+
+Y hay que decir una cosa más: yo le había dicho a Miguel dos veces que la
+jornada 2 cerraba el viernes, por costumbre de la jornada 1. Luego miré la
+base, vi «domingo 17:00», **me corregí a mí mismo en la dirección equivocada
+y le dije que me había equivocado antes**. Comprobar contra la base de datos
+no es comprobar si la base de datos es justo lo que está mal. El dato de
+fuera —que él conocía y yo no miré— era el bueno.
+
+**Por qué no saltó solo.** La API ya tenía los horarios buenos; nosotros no
+los habíamos recogido. El ciclo refresca el calendario cada seis horas, y
+desde el 5/12 también cuando hay un partido colgado, pero nada de eso mira si
+lo que ya tenemos guardado tiene sentido. Un refresco a mano a las 10:19 trajo
+los diez horarios de verdad al instante, Elche–Sevilla viernes 21:00 incluido.
+
+### El arreglo: diez partidos al mismo minuto no existe
+
+Esa es la firma, y se detecta sin preguntarle a nadie.
+`app.horarios_provisionales(ronda)` es cierto cuando una ronda tiene más de
+dos partidos y todos a la misma hora. Con eso:
+
+- **El ciclo persigue el dato bueno:** mientras la jornada en curso venga de
+  relleno, el calendario se refresca **cada hora** en vez de cada seis. Son
+  cuatro llamadas y para sola en cuanto La Liga publica los horarios.
+- **Y lo canta en el panel**, una vez al día, diciendo en cristiano que la
+  hora de cierre que se ve no es la buena.
+- **El juego no enseña horas inventadas.** Cuando los diez vienen iguales, la
+  lista de partidos dice «sin horario» en vez de una hora falsa, y arriba
+  explica por qué.
+
+Lo que el arreglo **no** hace es inventarse una hora de cierre. Si el
+calendario miente, lo correcto es avisar, no adivinar.
+
+Batería nueva: `pruebas/t-horarios.mjs`, seis comprobaciones. Y vigila las dos
+orillas: que con horarios de relleno no se enseñe ninguna hora, y que con
+horarios buenos el aviso **no** salga — si saliera siempre se convertiría en
+ruido permanente, que es la forma más segura de que nadie lo lea el día que
+importa.
+
+### Lo que esto enseña, que es lo que pidió Miguel
+
+El juego tenía dos defensas para datos malos y ninguna servía aquí. La
+autocomprobación del panel mira que las cuentas cuadren entre sí; las
+baterías miran que la pantalla haga lo que se espera **con los datos que les
+doy yo**. Las dos pueden estar en verde con un calendario que miente, porque
+ninguna se pregunta si el dato de partida tiene sentido.
+
+Lo que faltaba era eso: una comprobación de olfato sobre el dato de fuera. Y
+el patrón se repite — diez partidos a la misma hora, un titular sin minutos,
+un marcador que no cambia en cuatro horas. Cuando algo del mundo real entra
+en la base, hay que preguntarle si es verosímil, no solo si cuadra.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

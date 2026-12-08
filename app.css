@@ -702,6 +702,14 @@ button.btn.wide{ width:100%; }
   table.dg .cero{ color:rgba(244,241,230,0.25); }
   table.dg tr.no-jugo td{ opacity:0.5; }
 
+  /* Cuando La Liga aún no ha publicado los horarios no se inventa ninguno:
+     se dice. En ámbar, que es un aviso y no un error. */
+  .aviso-relleno{
+    margin:10px 0 0; font-size:12px; line-height:1.5; color:var(--gold);
+    background:rgba(232,184,75,0.10); border:1px solid var(--gold-dim);
+    border-radius:var(--radius); padding:8px 10px;
+  }
+
   /* ---------- EN QUÉ PUNTO ESTÁ CADA JUGADOR ---------- */
   /* Tres estados y tres pintas distintas, porque antes los tres se veían
      igual de apagados y el que todavía tenía partido parecía descartado:

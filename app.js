@@ -2270,11 +2270,25 @@ function partidoHora(p){
     <span class="pl-hora">${d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}</span>`;
 }
 
+// La Liga publica los horarios de una jornada unos días antes. Hasta entonces
+// la API devuelve los diez partidos a la misma hora, una fecha de relleno, y
+// el juego se la creía: enseñaba «dom 13 dic 17:00» para un partido que era
+// el viernes a las 21:00, y la hora de cierre salía de ahí. Lo cazó Miguel
+// mirando el calendario de verdad el 8/12.
+//
+// Diez partidos al mismo minuto no existe, así que se detecta solo. Cuando
+// pasa no se enseña ninguna hora: se dice que todavía no están.
+function horariosDeRelleno(partidos){
+  const horas = new Set((partidos || []).map(p => p.comienza).filter(Boolean));
+  return (partidos || []).length > 2 && horas.size === 1;
+}
+
 // `mios` es un mapa club_id -> nombre del jugador que tienes ahí.
 function partidosHtml(partidos, mios = {}, opciones = {}){
   if(!partidos || !partidos.length){
     return '<p class="empty">No hay partidos cargados para esta jornada.</p>';
   }
+  const relleno = horariosDeRelleno(partidos);
   // El lado se dice a mano, no por posición: en las filas que se pueden abrir
   // hay una flecha detrás del visitante, así que un «el último» se la comía a
   // él y alineaba mal al equipo de fuera.
@@ -2295,7 +2309,9 @@ function partidosHtml(partidos, mios = {}, opciones = {}){
     const dentro = `<span class="pl-cuando">${p.excluido
       ? `<span class="pl-dia">fuera</span><span class="pl-motivo">${
           esc(p.motivo || 'sacado de la jornada')}</span>`
-      : partidoHora(p)}</span>
+      : (relleno
+          ? `<span class="pl-dia">sin</span><span class="pl-motivo">horario</span>`
+          : partidoHora(p))}</span>
       ${lado(p.local, p.local_club)}
       ${marcador}
       ${lado(p.visitante, p.visitante_club, true)}`;
@@ -2308,7 +2324,10 @@ function partidosHtml(partidos, mios = {}, opciones = {}){
       <summary class="pl-fila${p.excluido ? ' pl-fuera' : ''}">${dentro}<span class="pl-abrir" aria-hidden="true">▾</span></summary>
       <div class="pl-cuerpo">${loadingHtml()}</div>
     </details>`;
-  }).join('')}</div>${opciones.nota === false ? '' : `
+  }).join('')}</div>${relleno ? `
+  <p class="aviso-relleno">La Liga todavía no ha publicado los horarios de esta jornada.
+    En cuanto se publiquen aparecerán aquí, y con ellos la hora de cierre.</p>` : ''}${
+  opciones.nota === false ? '' : `
   <p class="club-tag" style="margin:8px 0 0;">El primero de la lista marca la hora de cierre.
     Los tuyos van en dorado. Pulsa un partido ya jugado para ver a sus jugadores uno a uno.</p>`}`;
 }
