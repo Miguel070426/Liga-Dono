@@ -2208,6 +2208,85 @@ cuarta parte del juego. A partir de la jornada 2 ya no, y el primero que se vaya
 de puente con tres lesionados en el once se lleva un disgusto. En una liga de
 seis amigos, el que se lleva el disgusto es el candidato a dejarlo.
 
+### Construida y publicada (8/12, migraciones 0060-0062)
+
+La jornada 1 terminó el lunes y el martes no había partidos, así que se
+publicó entre semana, que es cuando toca.
+
+**Desde cuándo vale no está clavado en el código.** Va en
+`leagues.minutos_desde`: 2 para esta liga, 1 por defecto. Pensarlo como una
+constante en la vista era el error fácil — una liga nueva empezaría con las
+jornadas otra vez en 1 y heredaría un «desde la 2» que nadie pidió, dejando
+su primera jornada sin regla. Con la columna, una liga que empieza de cero la
+tiene desde el primer día, que es lo que se querría.
+
+**La regla vive en cuatro sitios y los cuatro tienen que decir lo mismo:**
+
+| Dónde | Qué hace |
+|---|---|
+| `slot_contrib` | la autoridad: dos puertas, `act_equipo` (≥1 min) y `act_porteria` (≥20 min) |
+| `aporteDe` en `app.js` | repite la cuenta para el desglose |
+| `app.comprobar_jornada` | la prueba «jugador que no jugó no puntúa» |
+| `pruebas/t-minutos.mjs` | doce comprobaciones sobre la pantalla |
+
+No hace falta vigilarlos a mano: si la base y el juego dejaran de coincidir,
+el desglose no cuadraría con el resultado oficial y el juego lo canta. De
+hecho pasó al publicar — `t-estados` llevaba los totales oficiales escritos a
+mano y la regla nueva se los movió. La prueba falló, que es exactamente lo
+que tenía que hacer.
+
+**La trampa que mordió:** `leagues` reparte permisos **columna a columna**.
+`minutos_desde` nació sin ninguno, así que el arranque del juego —que pide
+las columnas por su nombre— habría fallado entero para todo el mundo. Se vio
+mirando `information_schema.column_privileges` antes de tocar `db.js`, no
+después de que alguien no pudiera entrar. **Toda columna nueva de `leagues`
+necesita su `grant select (columna) ... to authenticated`.**
+
+### Cómo se comprobó que la puerta se abre y que no reescribe el pasado
+
+Lo delicado de este cambio no es que funcione, es que **no** funcione hacia
+atrás. Y los resultados son vistas: no hay nada guardado que mirar.
+
+Primero, una simulación aparte de la vista: ¿qué habría dado la jornada 1 con
+la regla puesta? Salió 4-5, 5-3 y 7-3. Después, con la vista ya desplegada,
+se fingió `minutos_desde = 1` dentro de un bloque que termina en `RAISE
+EXCEPTION` —que deshace el `UPDATE`, así que la liga nunca llegó a cambiar— y
+la vista devolvió **los mismos tres marcadores**. Dos caminos independientes
+dando lo mismo: la puerta se abre y hace lo que se esperaba.
+
+Y la mitad que importa: con `minutos_desde = 2`, la jornada 1 sigue en 4-5,
+4-4 y 5-3, que es como quedó. La batería lo vigila desde las dos orillas, con
+una segunda pestaña en la que la regla empieza en la 2 y el que no jugó sigue
+cobrando.
+
+### Lo que habría cambiado, y por qué fue bueno no aplicarla antes
+
+| Cruce | Como quedó | Con la regla desde la jornada 1 |
+|---|---|---|
+| Deportivo de Brujas – Cheetos Pandilla | 4-5 | 4-5 |
+| **Null City – Real Paskdrid** | **4-4** | **5-3** |
+| Real Tabardillo – La Subia CF | 5-3 | 7-3 |
+
+Null City es el equipo de Miguel. O sea que la regla que él propuso, aplicada
+esa misma noche, le habría convertido su empate en una victoria. Él no lo
+sabía y la propuso igual, pero aplicarla con la jornada en juego habría
+quedado fatal, y con razón: el que la propone no puede ser el que gana por
+estrenarla antes de tiempo. La decisión de esperar a la jornada 2 ya era
+buena por principio; esto la hace además obvia.
+
+De dónde salía la diferencia: **Lamine Yamal**, en los onces de La Subia CF y
+Real Paskdrid, sin jugar desde el 8 de noviembre y sin estar convocado contra
+el Celta, daba 3 puntos a cada uno. Y **Moi Gómez**, del Osasuna, en el once
+de La Subia, daba 3 puntos más y una portería a cero sin haber jugado tampoco.
+
+### El dato de minutos, comprobado sobre la jornada entera
+
+Con los diez partidos cargados, 444 fichas: el box score trae entre 42 y 46
+jugadores por partido —la convocatoria entera de los dos equipos—, de los que
+entre 29 y 32 tienen minutos. 134 vienen a cero, que son los suplentes que no
+salieron. Ninguna ficha pasa de 90 minutos, así que «20 minutos» y «entrar
+antes del 70» siguen siendo la misma regla. **Ni un titular sin minutos.**
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

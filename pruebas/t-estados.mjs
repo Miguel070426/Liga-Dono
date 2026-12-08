@@ -82,7 +82,10 @@ const sembrar = pg => pg.evaluate(() => {
   D.results.push({ jornada: 1, home_id: yo.id, away_id: otro.id,
                    sub_home: 5, sub_away: 3, has_data: true, played: false,
                    pts_home: 3, pts_away: 0,
-                   hg: 2, ha: 0, ht: 0, hp: 4, h0: 3, hf: 2, hmi: 90, hs: 9,
+                   // hp baja de 4 a 3 desde que hay que jugar para cobrar los
+                   // puntos del equipo: el del club de arriba no salió, así
+                   // que su punto ya no cuenta.
+                   hg: 2, ha: 0, ht: 0, hp: 3, h0: 3, hf: 2, hmi: 90, hs: 9,
                    ag: 0, aa: 0, at2: 0, ap: 0, a0: 0, af: 0, ami: 0, as2: 0 });
 
   return { jugo: pj.name, banquillo: pb.name, porJugar: pp.name, fuera: pf.name,

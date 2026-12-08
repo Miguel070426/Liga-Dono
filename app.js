@@ -960,19 +960,43 @@ const MULT = {
   tiros:     {GK:3, DF:3, MF:2, FW:1}
 };
 
+// Desde qué jornada hace falta jugar para cobrar las dos categorías que son
+// del club. Lo decide la liga, no el juego: una liga nueva empieza en 1 y la
+// regla vale desde el primer día. En la nuestra vale 2, porque se decidió con
+// la jornada 1 ya jugada.
+const MIN_EQUIPO = 1;    // minutos para cobrar los puntos del equipo
+const MIN_PORTERIA = 20; // minutos para cobrar la portería a cero
+function reglaDeMinutos(jornada){
+  const desde = (S.league && S.league.minutos_desde) || 1;
+  return jornada >= desde;
+}
+
 // Lo que aporta un jugador en cada categoría. Si su club no jugó, nada: es la
 // regla del reglamento y por eso se devuelve todo a cero en vez de omitirlo.
-function aporteDe(slot, ps, cs){
+//
+// Y desde la jornada que diga la liga, las dos categorías que salen del club
+// —puntos por equipo y portería a cero— piden además que el jugador haya
+// jugado. Sin eso, un lesionado en la grada las daba enteras: dos de ocho
+// categorías, una cuarta parte del juego, cobradas sin pisar el campo.
+//
+// Esta cuenta tiene que dar lo mismo que `slot_contrib` en la base de datos.
+// Si alguna vez dejan de coincidir, el desglose no cuadraría con el resultado
+// oficial — y el juego lo dice en vez de enseñar una cuenta falsa.
+function aporteDe(slot, ps, cs, jornada){
   const noJugo = slot.club_id && cs && cs.played === false;
   const z = k => noJugo ? 0 : k;
+  const min = ps.minutes || 0;
+  const rige = reglaDeMinutos(jornada);
+  const puedeEquipo   = !rige || min >= MIN_EQUIPO;
+  const puedePorteria = !rige || min >= MIN_PORTERIA;
   return {
     goles:       z((ps.goals   || 0) * (MULT.goles[slot.pos]     || 1)),
     asistencias: z(ps.assists  || 0),
     tarjetas:    z((ps.yellow  || 0) + 3 * (ps.red || 0)),
-    ptsEquipo:   z(cs ? (cs.team_points || 0) : 0),
-    porteria0:   z(cs && cs.clean_sheet ? (MULT.porteria0[slot.pos] || 0) : 0),
+    ptsEquipo:   z(puedeEquipo && cs ? (cs.team_points || 0) : 0),
+    porteria0:   z(puedePorteria && cs && cs.clean_sheet ? (MULT.porteria0[slot.pos] || 0) : 0),
     faltas:      z(ps.fouls    || 0),
-    minutos:     z(ps.minutes  || 0),
+    minutos:     z(min),
     tiros:       z((ps.shots   || 0) * (MULT.tiros[slot.pos]     || 1)),
     noJugo
   };
@@ -992,7 +1016,7 @@ function desgloseHtml(fr, managerId, lu){
     const cs = (cache.clubStats || []).find(c => c.club_id === s.club_id);
     // La cuenta sigue saliendo de `played`, igual que en la base de datos. El
     // estado es solo para contarlo en cristiano.
-    const a = aporteDe(s, ps, cs);
+    const a = aporteDe(s, ps, cs, fr.jornada);
     const e = estadoDelJugador(s, ps, partidos);
     CATS.forEach(c => suma[c.key] += a[c.key]);
     return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>

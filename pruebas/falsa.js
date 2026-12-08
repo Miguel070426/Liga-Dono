@@ -76,8 +76,12 @@
     }
 
     return {
+      // `minutos_desde` va a 1, que es lo que recibe una liga nueva: la regla
+      // de minutos vale desde el primer día. La de verdad lo tiene en 2 porque
+      // se estrenó con la jornada 1 ya jugada, y eso lo prueba su batería.
       league: { id: 'lg1', name: 'Liga Dono', current_jornada: 1,
-                lineups_locked: false, admin_user_id: null, playoff_arriba: 4 },
+                lineups_locked: false, admin_user_id: null, playoff_arriba: 4,
+                minutos_desde: 1 },
       managers, clubs, players, partidos,
       lineups: [], standings: [], form: [], results: [],
       playerStats: [], clubStats: [], picked: [],

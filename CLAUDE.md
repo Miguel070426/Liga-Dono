@@ -49,7 +49,7 @@ ejecutándolo, no leyéndolo.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — nueve baterías con Playwright contra una base falsa.
+- `pruebas/` — diez baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -106,13 +106,24 @@ no son titulares fijos, cuatro de ellos del mismo manager, y uno —Logan Costa,
 Estrenar una regla buena quitándole puntos a alguien a mitad de partido la
 convierte en una discusión sobre cómo entró, no sobre lo que dice.
 
-**Ojo al construirlo:** `fixture_results` y `standings` son **vistas**, no
-tablas. No hay nada guardado, se recalcula todo al abrir la pantalla. Así que
-cambiar `slot_contrib` reescribe hacia atrás toda la temporada: la condición
-«a partir de la jornada 2» hay que escribirla dentro de la regla. Y hay que
-tocar también `aporteDe` en `app.js`, que repite la cuenta para el desglose, y
-añadir a `app.comprobar_jornada` la prueba hermana de la que ya existe:
-«jugador que no jugó no puntúa».
+**Construido y publicado el 8/12** (migraciones 0060-0062). Desde cuándo vale
+la regla **no está clavado en el código**: vive en `leagues.minutos_desde`,
+que para esta liga es 2 y para una liga nueva es 1 — así una liga que empiece
+de cero tiene la regla desde el primer día en vez de heredar un «desde la 2»
+que nadie pidió. `fixture_results` y `standings` son vistas y no hay nada
+guardado, así que sin esa columna el cambio habría reescrito la jornada 1.
+
+Está en cuatro sitios y los cuatro tienen que decir lo mismo: `slot_contrib`
+(la autoridad), `aporteDe` en `app.js` (que repite la cuenta para el
+desglose), la prueba «jugador que no jugó no puntúa» de
+`app.comprobar_jornada`, y `pruebas/t-minutos.mjs`. Si la base y el juego
+dejaran de coincidir, el desglose no cuadraría con el resultado oficial y el
+juego lo dice solo.
+
+Y una trampa que mordió al construirlo: **`leagues` reparte permisos columna
+a columna**, así que `minutos_desde` nació invisible para los jugadores y el
+arranque habría fallado entero. Toda columna nueva de `leagues` necesita su
+`grant select (columna) ... to authenticated`.
 
 **La liga arranca el viernes 4 de diciembre a las 21:00.** El 27/11 solo
 había 2 de 6 plazas fichadas, así que Miguel decidió retrasarla una semana
@@ -206,7 +217,7 @@ desde el panel; nadie los calcula solo.
    Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
    datos inventados**, con nombres cortos y estadísticas iguales. Por eso
    dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
-   nueve baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+   diez baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
 
    Y el 5/12 esto tuvo una segunda vuelta: una línea medida con nombres de
    club **reales** se partió igual en el móvil de Miguel, porque la medí a
