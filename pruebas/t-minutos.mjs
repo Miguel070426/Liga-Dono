@@ -128,6 +128,29 @@ check('el que jugó 20 minutos cobra los puntos de su equipo',
   d20.equipo === '3', '«' + d20.equipo + '»');
 check('y también la portería a cero', d20.porteria === '2', '«' + d20.porteria + '»');
 
+// ── Y LA FILA NO DICE LO QUE LA CUENTA NIEGA ──────────────────────────────
+// El de 19 minutos no cobra la portería a cero. Si su fila dijera «portería
+// a 0» mientras la categoría le pone un cero, estaríamos diciendo una cosa
+// y contando otra, que es peor que no decir nada.
+const filasOnce = await p.evaluate(() => {
+  const out = {};
+  document.querySelectorAll('.lineupsHolder table:not(.dg) tr').forEach(tr => {
+    const td = tr.querySelector('td:nth-child(2)');
+    if(!td) return;
+    // En la tabla del once el nombre es el primer nodo del td; en la del
+    // desglose va detrás de la etiqueta de posición. No es la misma tabla.
+    const nombre = (td.childNodes[0]?.textContent || '').replace(/\s+/g, ' ').trim();
+    if(nombre) out[nombre] = td.querySelector('.lu-hizo')?.textContent.trim() || '';
+  });
+  return out;
+});
+check('el de 19 minutos NO presume de portería a cero',
+  !/porter/i.test(filasOnce[esperado.diecinueve] || ''),
+  '«' + (filasOnce[esperado.diecinueve] || '(nada)') + '»');
+check('y el de 20 sí la lleva',
+  /porter/i.test(filasOnce[esperado.veinte] || ''),
+  '«' + (filasOnce[esperado.veinte] || '(nada)') + '»');
+
 // ── Y LA CUENTA DEL JUEGO CUADRA CON LA OFICIAL ───────────────────────────
 // Esto es lo que ata las dos mitades: el desglose del juego suma lo mismo que
 // el resultado que viene de la base. Si la regla se aplicara en un sitio y no

@@ -2445,6 +2445,63 @@ esa es su función. Se colapsa, no se quita.
 El repaso visual completo —márgenes, tipografías, redondeos— es de enero. No
 porque esté mal, sino porque toca toda la aplicación y la liga está en marcha.
 
+## La revisión de Pascual, segunda tanda (9/12, misma tarde)
+
+Se había planeado para la semana siguiente y Miguel lo cortó en seco: «¿por
+qué no haces los cambios ahora en vez de la semana que viene? Estamos a
+miércoles aún». Tenía razón: la jornada 2 cierra el viernes por la mañana,
+así que había dos días publicables y yo estaba curándome en salud.
+
+Las dos piezas salieron **juntas**, que era la condición. La tabla
+simplificada sin el desplegable habría dejado el juego más confuso que antes.
+
+### Pulsar una categoría
+
+Para saber por qué habías perdido los goles había que bajar hasta dos tablas
+de once filas y cruzarlas a ojo. Ahora se pulsa la categoría y sale quién
+puso qué, de más a menos, con **la cuenta entera**: «DF2 del Alavés ·
+Defensa · 1 gol × 2 → 2».
+
+Eso resuelve de paso la confusión que Pascual señaló aparte: el número que
+sale al lado de «Goles» no son goles, es el valor ponderado. Quien ve un 2
+habiendo marcado uno piensa que hay un error de cuentas. Ahora la cuenta está
+a un toque y **se aprende el reglamento jugando**, sin ir a leerlo.
+
+**La barra proporcional se quitó**, con el argumento de Pascual, que es mejor
+que cualquiera que se me hubiera ocurrido: en este juego **ganar 18-17 vale
+exactamente lo mismo que ganar 18-0**, así que la barra daba protagonismo a
+una diferencia que no cuenta para nada.
+
+Una comprobación que vale por muchas: **lo que se enseña al abrir tiene que
+sumar el número de la fila**. Si el desplegable contara otra cosa que el
+resultado, sería peor que no tenerlo.
+
+Y una que no es de pinta sino de secreto: con la jornada abierta, abrir una
+categoría **no puede enseñar el once del rival**. La base ya lo protege, pero
+esta pantalla no puede ser la puerta de atrás. Dice «se verá al cerrarse la
+jornada» y no filtra ni un nombre. Está en la batería.
+
+### Las alineaciones, en palabras
+
+La fila del jugador era una ristra de iconos —«1⚽ 3🥅 90'»— y para saber de
+dónde salía cada número había que bajar a la tabla de ocho columnas. Ahora la
+fila lo dice: «1 gol · amarilla · 1 tiro · portería a 0 · 2 faltas», con los
+minutos a la derecha, que es el dato que contesta de un vistazo si tu hombre
+jugó. La tabla de ocho columnas **sigue estando**, colapsada, porque es la
+que zanja las discusiones sobre por qué alguien sacó un cero: se colapsa, no
+se quita.
+
+**Un fallo que se cazó mirando la captura, no en las pruebas:** la fila decía
+«portería a 0» a cualquiera cuyo club la hubiera dejado, incluido el suplente
+que entró en el 80. Con la regla de minutos ese no la cobra, así que la fila
+habría dicho una cosa y la categoría contado otra — peor que no decir nada.
+Ahora solo se dice cuando de verdad se cobra, y hay dos comprobaciones que lo
+vigilan desde los dos lados: el de 19 minutos no presume de ella y el de 20
+sí la lleva.
+
+**La lección repetida:** las catorce baterías estaban en verde con ese fallo
+dentro. Lo que lo cazó fue mirar la pantalla a doble resolución.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

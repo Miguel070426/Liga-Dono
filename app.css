@@ -373,9 +373,35 @@
   .cat-pt.a{ background:rgba(95,174,122,0.18); color:var(--win); }
   .cat-pt.b{ background:rgba(95,139,199,0.18); color:var(--blue); }
   .cat-pt.t{ background:rgba(232,184,75,0.16); color:var(--gold); }
-  .cat-bar{ display:flex; height:7px; border-radius:4px; overflow:hidden; background:rgba(244,241,230,0.07); }
-  .cat-bar .fa{ background:linear-gradient(90deg, #4a8f66, var(--win)); }
-  .cat-bar .fb{ background:linear-gradient(90deg, var(--blue), #3d5f8f); }
+  /* La barra proporcional se quitó el 9/12: ganar 18-17 vale lo mismo que
+     ganar 18-0, así que daba peso a una diferencia que no cuenta. */
+
+  /* ---------- ABRIR UNA CATEGORÍA ---------- */
+  /* Para saber por qué habías perdido los goles había que bajar hasta dos
+     tablas de once filas y cruzarlas a ojo. Ahora se pulsa la categoría. */
+  .cat-det{ border-bottom:1px solid rgba(244,241,230,0.05); }
+  .cat-det:last-child{ border-bottom:none; }
+  .cat-det > summary{ cursor:pointer; list-style:none; border-bottom:none; }
+  .cat-det > summary::-webkit-details-marker{ display:none; }
+  .cat-det > summary:hover{ background:rgba(244,241,230,0.03); }
+  .cat-det > summary:focus-visible{ outline:2px solid var(--gold); outline-offset:-2px; }
+  /* La flecha va dentro de la misma línea que el nombre y la chapita. Fuera,
+     como elemento propio de la rejilla, caía a una línea suya y estiraba las
+     ocho filas sin necesidad. */
+  .cat-abrir{ font-size:9px; color:var(--chalk-dim); transition:transform .15s;
+    flex:0 0 auto; }
+  .cat-det[open] .cat-abrir{ transform:rotate(180deg); }
+  .apo{ display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:2px 0 12px; }
+  @media (max-width:520px){ .apo{ grid-template-columns:1fr; gap:10px; } }
+  .apo-lado{ background:rgba(244,241,230,0.03); border-radius:var(--radius); padding:8px 10px; }
+  .apo-club{ font-size:10px; letter-spacing:1px; color:var(--gold-dim);
+    padding-bottom:5px; margin-bottom:4px; border-bottom:1px solid rgba(244,241,230,0.07); }
+  .apo-vacio{ margin:4px 0 0; font-size:11px; color:var(--chalk-dim); }
+  .apo-fila{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:4px 0; }
+  .apo-txt{ min-width:0; }
+  .apo-nom{ display:block; font-size:12px; }
+  .apo-sub{ display:block; font-size:10px; color:var(--chalk-dim); }
+  .apo-val{ font-size:14px; font-weight:bold; color:var(--gold); }
   .cat-legend{ display:flex; justify-content:space-between; font-size:10px; color:var(--chalk-dim);
     padding:10px 0 0; text-transform:uppercase; letter-spacing:1px; }
   .cat-legend .sw{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
@@ -740,6 +766,9 @@ button.btn.wide{ width:100%; }
      Los números se quedan al tamaño de la tabla —son el dato— y solo el
      apunte baja a 11 px, que es el tamaño del resto de los apuntes. */
   .est-col{ text-align:right; white-space:nowrap; }
+  /* Lo que hizo el jugador, en su propia línea. Solo sale cuando hay algo
+     que contar, así que la mayoría de las filas siguen en dos líneas. */
+  .lu-hizo{ display:block; font-size:11px; color:var(--win); margin-top:1px; }
   .est-col .est-txt{ font-size:11px; }
   tr.est-pendiente .est-txt{ color:var(--chalk-dim); }
   /* El que se está jugando ahora mismo es el único que puede cambiar en los

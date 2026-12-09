@@ -65,6 +65,7 @@ const formacionBonita = f => String(f || '').replace(/^1-/, '');
 // habla de un solo hueco hace falta el singular: «Elegir defensas» para un
 // hueco suena a que caben varios.
 const POS_UNO = {GK:'portero', DF:'defensa', MF:'centrocampista', FW:'delantero'};
+const capital = t => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
 const POS_ORDER = {GK:0, DF:1, MF:2, FW:3};
 const CLUB_NOISE = new Set(['fc','cf','cd','ud','sd','ad','ac','ca','rc','rcd','sad','afc','club','de','del','la','el','los','las']);
 
@@ -807,14 +808,108 @@ function bigScoreHtml(fr){
     ${sideHtml(v.derId, bWin, v.voltear)}
   </div>`;
 }
+/* ============================================================
+   DE QUÉ JUGADOR SALE CADA CATEGORÍA
+   ============================================================
+   Hasta ahora, para saber por qué habías perdido los goles había que bajar
+   hasta dos tablas de once filas cada una y cruzarlas a ojo. Lo señaló
+   Pascual: la pantalla tenía los datos, pero la interpretación la ponías tú.
+
+   Y resuelve de paso una confusión que él también señaló. El número que sale
+   al lado de «Goles» no son goles: es el valor ya ponderado, y el gol de un
+   defensa cuenta 2. Quien ve un 2 habiendo marcado uno piensa que hay un
+   error de cuentas. Aquí se ve la cuenta entera —«1 gol × 2»— sin tener que
+   ir al reglamento.
+
+   Por eso esto y la tabla simplificada salieron juntas: quitarle a la fila la
+   barra y dejar los números solos, sin poder abrirlos, habría hecho que se
+   parecieran todavía más a goles de verdad.                                */
+function explicaAporte(key, slot, ps, cs){
+  const pos = slot.pos, n = x => x || 0;
+  if(key === 'goles'){
+    const g = n(ps.goals); if(!g) return null;
+    const m = MULT.goles[pos] || 1;
+    return `${g} ${g === 1 ? 'gol' : 'goles'}${m > 1 ? ` × ${m}` : ''}`;
+  }
+  if(key === 'asistencias'){
+    const a = n(ps.assists); if(!a) return null;
+    return `${a} ${a === 1 ? 'asistencia' : 'asistencias'}`;
+  }
+  if(key === 'tarjetas'){
+    const y = n(ps.yellow), r = n(ps.red); if(!y && !r) return null;
+    const t = [];
+    if(y) t.push(`${y} amarilla${y === 1 ? '' : 's'}`);
+    if(r) t.push(`${r} roja${r === 1 ? '' : 's'} × 3`);
+    return t.join(' · ');
+  }
+  if(key === 'ptsEquipo'){
+    const p = cs ? n(cs.team_points) : 0; if(!p) return null;
+    return p === 3 ? 'su club ganó · 3' : 'su club empató · 1';
+  }
+  if(key === 'porteria0'){
+    if(!(cs && cs.clean_sheet)) return null;
+    const m = MULT.porteria0[pos] || 0; if(!m) return null;
+    return `portería a 0 × ${m}`;
+  }
+  if(key === 'faltas'){
+    const f = n(ps.fouls); if(!f) return null;
+    return `${f} ${f === 1 ? 'falta' : 'faltas'}`;
+  }
+  if(key === 'minutos'){
+    const m = n(ps.minutes); if(!m) return null;
+    return `${m} minutos`;
+  }
+  if(key === 'tiros'){
+    const t = n(ps.shots); if(!t) return null;
+    const m = MULT.tiros[pos] || 1;
+    return `${t} ${t === 1 ? 'tiro' : 'tiros'}${m > 1 ? ` × ${m}` : ''}`;
+  }
+  return null;
+}
+
+// Quién puso algo en esa categoría, de más a menos. Devuelve null si el once
+// de ese manager no está a la vista: con la jornada abierta solo ves el tuyo,
+// y esta pantalla no es sitio para saltarse eso.
+function aportantes(fr, managerId, key){
+  const cache = S.cache[fr.jornada] || {};
+  const lu = (cache.lineups || []).find(l => l.manager_id === managerId);
+  if(!lu) return null;
+  return [...(lu.lineup_slots || [])]
+    .map(s => {
+      const ps = (cache.byPlayer || {})[s.club_player_id] || {};
+      const cs = (cache.clubStats || []).find(c => c.club_id === s.club_id);
+      return { slot: s, valor: aporteDe(s, ps, cs, fr.jornada)[key],
+               texto: explicaAporte(key, s, ps, cs) };
+    })
+    .filter(x => x.valor)
+    .sort((a, b) => b.valor - a.valor);
+}
+
+function ladoAportantesHtml(fr, managerId, key){
+  const lista = aportantes(fr, managerId, key);
+  const club = esc(mgr(managerId).club_name);
+  if(lista === null){
+    return `<div class="apo-lado"><div class="apo-club">${club}</div>
+      <p class="apo-vacio">Se verá al cerrarse la jornada.</p></div>`;
+  }
+  if(!lista.length){
+    return `<div class="apo-lado"><div class="apo-club">${club}</div>
+      <p class="apo-vacio">Nadie sumó aquí.</p></div>`;
+  }
+  return `<div class="apo-lado"><div class="apo-club">${club}</div>
+    ${lista.map(x => `<div class="apo-fila">
+      <span class="apo-txt"><span class="apo-nom">${esc(x.slot.player_name || '—')}</span>
+        <span class="apo-sub">${esc(capital(POS_UNO[x.slot.pos] || x.slot.pos))}${
+          x.texto ? ' · ' + esc(x.texto) : ''}</span></span>
+      <span class="apo-val num">${x.valor}</span>
+    </div>`).join('')}</div>`;
+}
+
 function catboxHtml(fr){
   const live = fr.has_data;
   const v = vistaDelCruce(fr);
   const ia = initials(mgr(v.izqId).club_name), ib = initials(mgr(v.derId).club_name);
   const rows = catsFrom(fr, v).map(c => {
-    const total = c.va + c.vb;
-    let pa = 50;
-    if(total > 0) pa = Math.max(6, Math.min(94, Math.round(c.va / total * 100)));
     const clsA = !live ? '' : (c.winner === 'a' ? 'wa' : (c.winner === 'tie' ? 't' : ''));
     const clsB = !live ? '' : (c.winner === 'b' ? 'wb' : (c.winner === 'tie' ? 't' : ''));
     let badge = '<span class="cat-pt">— · —</span>';
@@ -823,16 +918,26 @@ function catboxHtml(fr){
       else if(c.winner === 'b') badge = `<span class="cat-pt b">+1 ${esc(ib)}</span>`;
       else                      badge = `<span class="cat-pt t">+1 / +1</span>`;
     }
-    return `<div class="cat">
+    // Sin la barra proporcional. La quitó el informe de Pascual con el mejor
+    // argumento posible: en este juego **ganar 18-17 vale exactamente lo
+    // mismo que ganar 18-0**, así que la barra daba protagonismo a una
+    // diferencia que no cuenta para nada. Lo que importa es quién se lleva la
+    // categoría, y eso lo dice la chapita.
+    const dentro = flecha => `
       <div class="cat-val ${clsA}">${c.va}</div>
       <div class="cat-core">
-        <div class="cat-head"><span class="cat-name"><span class="ic">${c.icon}</span>${esc(c.label)}</span>${badge}</div>
-        <div class="cat-bar" style="${total > 0 ? '' : 'opacity:.35;'}">
-          <div class="fa" style="width:${pa}%;"></div><div class="fb" style="width:${100-pa}%;"></div>
-        </div>
+        <div class="cat-head"><span class="cat-name"><span class="ic">${c.icon}</span>${esc(c.label)}</span>${badge}${
+          flecha ? '<span class="cat-abrir" aria-hidden="true">▾</span>' : ''}</div>
       </div>
-      <div class="cat-val ${clsB}">${c.vb}</div>
-    </div>`;
+      <div class="cat-val ${clsB}">${c.vb}</div>`;
+    if(!live) return `<div class="cat">${dentro(false)}</div>`;
+    return `<details class="cat-det">
+      <summary class="cat" title="Ver de qué jugadores sale">${dentro(true)}</summary>
+      <div class="apo">
+        ${ladoAportantesHtml(fr, v.izqId, c.key)}
+        ${ladoAportantesHtml(fr, v.derId, c.key)}
+      </div>
+    </details>`;
   }).join('');
   const verdict = !live
     ? 'Aún sin datos cargados: cada categoría repartirá 1 subpunto.'
@@ -929,6 +1034,29 @@ function estadoDelJugador(slot, ps, partidos){
   return { clase: '', corto: '', largo: '' };
 }
 
+// Lo que hizo el jugador, en palabras. Antes era una ristra de iconos
+// —«1⚽ 3🥅 90'»— que había que descifrar, y para saber de dónde salía cada
+// número había que bajar a la tabla de ocho columnas. Ahora la fila lo dice y
+// la tabla se queda para quien quiera la cuenta exacta.
+//
+// Solo lo que hizo de verdad: aquí no se pondera nada. La ponderación es cosa
+// de las categorías y se ve al abrirlas.
+function loQueHizo(slot, ps, cs, jornada){
+  const n = x => x || 0, t = [];
+  if(n(ps.goals))   t.push(`${ps.goals} ${ps.goals === 1 ? 'gol' : 'goles'}`);
+  if(n(ps.assists)) t.push(`${ps.assists} ${ps.assists === 1 ? 'asistencia' : 'asistencias'}`);
+  if(n(ps.red))         t.push('roja');
+  else if(n(ps.yellow)) t.push(n(ps.yellow) === 1 ? 'amarilla' : `${ps.yellow} amarillas`);
+  if(n(ps.shots))   t.push(`${ps.shots} ${ps.shots === 1 ? 'tiro' : 'tiros'}`);
+  // La portería a cero solo se dice cuando de verdad la cobra. Desde que hay
+  // que jugar 20 minutos para llevársela, un suplente que entró en el 80
+  // habría salido aquí con «portería a 0» y un cero en la categoría: la fila
+  // diciendo una cosa y la cuenta otra.
+  if(aporteDe(slot, ps, cs, jornada).porteria0) t.push('portería a 0');
+  if(n(ps.fouls))   t.push(`${ps.fouls} ${ps.fouls === 1 ? 'falta' : 'faltas'}`);
+  return t.join(' · ');
+}
+
 function lineupsHtml(fr, lineups){
   function one(id){
     const lu = lineups.find(l => l.manager_id === id);
@@ -944,26 +1072,24 @@ function lineupsHtml(fr, lineups){
     const rows = slots.map(s => {
       const ps = (S.cache[fr.jornada]?.byPlayer || {})[s.club_player_id] || {};
       const e = estadoDelJugador(s, ps, partidos);
-      const bits = [];
-      if(ps.goals)         bits.push(`${ps.goals}⚽`);
-      if(ps.assists)       bits.push(`${ps.assists}🎯`);
-      if(ps.yellow)        bits.push('🟨');
-      if(ps.red)           bits.push('🟥');
-      if(ps.shots)         bits.push(`${ps.shots}🥅`);
-      if(ps.minutes)       bits.push(`${ps.minutes}'`);
+      const cs = (S.cache[fr.jornada]?.clubStats || []).find(c => c.club_id === s.club_id);
+      const hizo = loQueHizo(s, ps, cs, fr.jornada);
       // El apunte va a la derecha, en el hueco donde antes solo había un
       // guión. Pegado al nombre del club partía la línea en dos con «Atlético
       // de Madrid» y el móvil de Miguel lo enseñó el 5/12. Aquí no se parte
       // nunca y además se lee donde se va a mirar: la columna que contesta
       // «¿qué ha hecho este?».
-      const derecha = bits.length
-        ? bits.join(' ')
+      // A la derecha, los minutos: es el dato que dice de un vistazo si tu
+      // hombre jugó. Lo que hizo va en su propia línea, debajo del club.
+      const derecha = ps.minutes
+        ? `${ps.minutes}'`
         : (e.corto ? `<span class="est-txt">${esc(e.corto)}</span>`
                    : '<span class="club-tag">—</span>');
       return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
         <td><span class="pos-tag pos-${s.pos}">${s.pos}</span></td>
         <td>${esc(s.player_name || '—')}<br><span class="club-tag">${escudoClub(s.club_id, 'esc-mini')}${esc(clubName(s.club_id) || 'sin club')}${
-          e.largo ? ` · <span class="est-txt">${esc(e.largo)}</span>` : ''}</span></td>
+          e.largo ? ` · <span class="est-txt">${esc(e.largo)}</span>` : ''}</span>${
+          hizo ? `<br><span class="lu-hizo">${esc(hizo)}</span>` : ''}</td>
         <td class="est-col">${derecha}</td>
       </tr>`;
     }).join('');

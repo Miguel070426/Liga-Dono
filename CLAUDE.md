@@ -66,7 +66,7 @@ ejecutándolo, no leyéndolo.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — trece baterías con Playwright contra una base falsa.
+- `pruebas/` — catorce baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -239,7 +239,7 @@ desde el panel; nadie los calcula solo.
    Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
    datos inventados**, con nombres cortos y estadísticas iguales. Por eso
    dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
-   trece baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+   catorce baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
 
    Y el 5/12 esto tuvo una segunda vuelta: una línea medida con nombres de
    club **reales** se partió igual en el móvil de Miguel, porque la medí a
