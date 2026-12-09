@@ -746,41 +746,72 @@ function renderAll(){
 /* ============================================================
    BLOQUES DE MARCADOR
    ============================================================ */
-function catsFrom(fr){
+/* ============================================================
+   TÚ SIEMPRE A LA IZQUIERDA, EN TU CRUCE
+   ============================================================
+   Lo pidió Miguel el 9/12: en tu propio enfrentamiento te sales tú a la
+   izquierda, juegues en casa o fuera. Leerlo siempre igual es más cómodo y
+   en la liga regular ser local no da ninguna ventaja.
+
+   Pero entonces **la posición deja de significar «local»**, y en el playoff
+   eso sí importa: ahí el local se lleva un plus en cada categoría y gana los
+   empates. Así que quién juega en casa pasa a decirse con una etiqueta en
+   vez de deducirse del sitio. Los cruces de los demás no se tocan: ahí no
+   hay un «tú» y manda el local, como siempre.                             */
+function vistaDelCruce(fr){
+  const voltear = !!(S.me && fr.away_id === S.me.id);
+  return {
+    voltear,
+    izqId:  voltear ? fr.away_id  : fr.home_id,
+    derId:  voltear ? fr.home_id  : fr.away_id,
+    subIzq: voltear ? fr.sub_away : fr.sub_home,
+    subDer: voltear ? fr.sub_home : fr.sub_away,
+    ptsIzq: voltear ? fr.pts_away : fr.pts_home,
+    ptsDer: voltear ? fr.pts_home : fr.pts_away,
+    kIzq: c => voltear ? c.a : c.h,
+    kDer: c => voltear ? c.h : c.a
+  };
+}
+
+function catsFrom(fr, v){
+  const vv = v || vistaDelCruce(fr);
   return CATS.map(c => {
-    const va = fr[c.h] || 0, vb = fr[c.a] || 0;
+    const va = fr[vv.kIzq(c)] || 0, vb = fr[vv.kDer(c)] || 0;
     return { ...c, va, vb, winner: va > vb ? 'a' : (vb > va ? 'b' : 'tie') };
   });
 }
-function sideHtml(id, winner){
+function sideHtml(id, winner, esLocal){
   const m = mgr(id);
   return `<div class="bs-side${winner ? ' winner' : ''}">
     ${ESC.escudoDe(m, { clase:'esc-sm' })}
-    <div class="bs-name">${esc(m.club_name)}</div>
+    <div class="bs-name">${esc(m.club_name)}${
+      esLocal ? ' <span class="bs-casa" title="Juega en casa">casa</span>' : ''}</div>
     <div class="bs-owner">${esc(m.owner_name || '—')}</div>
   </div>`;
 }
 function bigScoreHtml(fr){
   const live = fr.has_data;
-  const aWin = live && fr.sub_home > fr.sub_away, bWin = live && fr.sub_away > fr.sub_home;
+  const v = vistaDelCruce(fr);
+  const aWin = live && v.subIzq > v.subDer, bWin = live && v.subDer > v.subIzq;
   const nums = live
-    ? `<span class="${aWin?'hi':(bWin?'lo':'eq')}">${fr.sub_home}</span><span class="sep">–</span>`
-      + `<span class="${bWin?'hi':(aWin?'lo':'eq')}">${fr.sub_away}</span>`
+    ? `<span class="${aWin?'hi':(bWin?'lo':'eq')}">${v.subIzq}</span><span class="sep">–</span>`
+      + `<span class="${bWin?'hi':(aWin?'lo':'eq')}">${v.subDer}</span>`
     : `<span class="lo">–</span><span class="sep">·</span><span class="lo">–</span>`;
   return `<div class="bigscore">
-    ${sideHtml(fr.home_id, aWin)}
+    ${sideHtml(v.izqId, aWin, !v.voltear)}
     <div class="bs-mid">
       <div class="bs-nums">${nums}</div>
       <div class="bs-caption">Subpuntos · Jornada ${fr.jornada}</div>
-      <div class="bs-pts">${live ? `${fr.pts_home} — ${fr.pts_away} puntos de liga` : 'Pendiente de disputarse'}</div>
+      <div class="bs-pts">${live ? `${v.ptsIzq} — ${v.ptsDer} puntos de liga` : 'Pendiente de disputarse'}</div>
     </div>
-    ${sideHtml(fr.away_id, bWin)}
+    ${sideHtml(v.derId, bWin, v.voltear)}
   </div>`;
 }
 function catboxHtml(fr){
   const live = fr.has_data;
-  const ia = initials(mgr(fr.home_id).club_name), ib = initials(mgr(fr.away_id).club_name);
-  const rows = catsFrom(fr).map(c => {
+  const v = vistaDelCruce(fr);
+  const ia = initials(mgr(v.izqId).club_name), ib = initials(mgr(v.derId).club_name);
+  const rows = catsFrom(fr, v).map(c => {
     const total = c.va + c.vb;
     let pa = 50;
     if(total > 0) pa = Math.max(6, Math.min(94, Math.round(c.va / total * 100)));
@@ -805,16 +836,16 @@ function catboxHtml(fr){
   }).join('');
   const verdict = !live
     ? 'Aún sin datos cargados: cada categoría repartirá 1 subpunto.'
-    : (fr.sub_home > fr.sub_away ? esc(mgr(fr.home_id).club_name) + ' gana el cruce'
-      : (fr.sub_away > fr.sub_home ? esc(mgr(fr.away_id).club_name) + ' gana el cruce'
+    : (v.subIzq > v.subDer ? esc(mgr(v.izqId).club_name) + ' gana el cruce'
+      : (v.subDer > v.subIzq ? esc(mgr(v.derId).club_name) + ' gana el cruce'
       : 'Empate a subpuntos: 1 punto para cada uno'));
   return `<div class="catbox">
     <div class="catbox-title">De dónde salen los subpuntos · 8 categorías</div>
     ${rows}
     <div class="cat-legend">
-      <span><span class="sw sa"></span>${esc(mgr(fr.home_id).club_name)}</span>
+      <span><span class="sw sa"></span>${esc(mgr(v.izqId).club_name)}</span>
       <span style="color:var(--gold-dim);text-align:center;">${verdict}</span>
-      <span><span class="sw sb"></span>${esc(mgr(fr.away_id).club_name)}</span>
+      <span><span class="sw sb"></span>${esc(mgr(v.derId).club_name)}</span>
     </div>
   </div>`;
 }
@@ -939,7 +970,9 @@ function lineupsHtml(fr, lineups){
     return `<div><h3>${esc(m.club_name)} <span class="club-tag">· ${esc(formacionBonita(lu.formation))}</span></h3><table>${rows}</table>
       ${desgloseHtml(fr, id, lu)}</div>`;
   }
-  return `<div class="lineups-grid">${one(fr.home_id)}${one(fr.away_id)}</div>`;
+  // Mismo orden que el marcador: tú a la izquierda en tu propio cruce.
+  const v = vistaDelCruce(fr);
+  return `<div class="lineups-grid">${one(v.izqId)}${one(v.derId)}</div>`;
 }
 
 /* ============================================================
@@ -1049,6 +1082,11 @@ function desgloseHtml(fr, managerId, lu){
           avisa a la organización.</p>`
       : `<p class="club-tag" style="margin:8px 0 0;">Estos totales son los que se comparan con los
           de tu rival: cada categoría ganada vale un subpunto.</p>`}
+    ${!reglaDeMinutos(fr.jornada) ? `<p class="club-tag" style="margin:6px 0 0;">
+      En esta jornada todavía no hacía falta jugar para cobrar los puntos del equipo ni la
+      portería a cero: por eso puede haber un jugador que no jugó y aun así suma. La regla
+      entró en la jornada ${(S.league && S.league.minutos_desde) || 1} y no se aplicó hacia
+      atrás, para no cambiar un resultado ya dado.</p>` : ''}
   </details>`;
 }
 function wireLineups(root, fr, lineups){
@@ -1335,6 +1373,64 @@ function validate(slots){
   });
   return { valid: errors.length === 0, errors };
 }
+/* ============================================================
+   PARTIR DEL ONCE ANTERIOR
+   ============================================================
+   Abrir cada jornada con once huecos vacíos y un 4-4-2 por defecto obliga a
+   rehacer el equipo entero cada semana, cuando el reglamento solo deja
+   cambiar siete: cuatro van a repetir sí o sí. Y desde que hay que jugar
+   para puntuar, el que no toca su once ya no cobra esa cuarta parte del
+   juego que antes le caía igual. Empezar de cero cada semana se paga caro.
+
+   Así que se parte del último once válido, pero **como borrador y sin
+   confirmar**. Al que no entre a revisarlo no se le deja alineado por la
+   espalda: eso sería peor que el hueco vacío, porque no se entera.
+
+   Dos decisiones a propósito:
+   - El jugador que ya no está activo NO se arrastra; su hueco se queda
+     vacío, que es exactamente donde hay que mirar.
+   - La formación se deduce de las posiciones del once anterior, porque
+     `once_referencia` devuelve los jugadores y no la formación. Si las
+     cuentas no cuadran con ninguna de las ocho, se queda el 4-4-2 y se
+     coloca lo que quepa.                                                  */
+function borradorDesdeAnterior(ref){
+  const ids = (ref && ref.jugadores) || [];
+  if(ids.length < 11) return null;
+  const fichas = ids.map(id => S.players.find(p => p.id === id))
+                    .filter(p => p && p.activo !== false);
+  if(!fichas.length) return null;
+
+  const cuenta = { GK:0, DF:0, MF:0, FW:0 };
+  fichas.forEach(p => { if(cuenta[p.pos] !== undefined) cuenta[p.pos]++; });
+  const forma = Object.keys(FORMATIONS).find(f =>
+    cuenta.GK === 1 && FORMATIONS[f].DF === cuenta.DF
+    && FORMATIONS[f].MF === cuenta.MF && FORMATIONS[f].FW === cuenta.FW) || '1-4-4-2';
+
+  const slots = buildSlots(forma);
+  const porPos = { GK:[], DF:[], MF:[], FW:[] };
+  fichas.forEach(p => { if(porPos[p.pos]) porPos[p.pos].push(p); });
+  slots.forEach(s => {
+    const p = (porPos[s.pos] || []).shift();
+    if(!p) return;
+    s.club_id = p.club_id; s.club_player_id = p.id; s.player_name = p.name;
+  });
+  const puestos = slots.filter(s => s.club_player_id).length;
+  if(!puestos) return null;
+  return { formation: forma, slots, puestos, faltan: 11 - puestos,
+           deJornada: ref.jornada_ref };
+}
+
+// El once con el que se cuentan los cambios, pedido una sola vez por jornada.
+// Lo usan el contador de cambios y la precarga, así que vive aquí y no dentro
+// de la pantalla.
+async function onceAnterior(j){
+  if(!refCache[j]){
+    try{ refCache[j] = await DB.onceReferencia(j); }
+    catch(err){ refCache[j] = { limite:null, jornada_ref:null, jugadores:[] }; }
+  }
+  return refCache[j];
+}
+
 async function ensureDraft(){
   const j = S.plantillaJornada;
   if(S.draft && S.draft.jornada === j) return S.draft;
@@ -1347,8 +1443,16 @@ async function ensureDraft(){
     S.draft = { jornada:j, formation:forma, slots: slots.length ? slots : buildSlots(forma),
                 lineupId:lu.id, confirmed:lu.confirmed, simulada:!!lu.simulada, dirty:false };
   }else{
-    S.draft = { jornada:j, formation:'1-4-4-2', slots:buildSlots('1-4-4-2'),
-                lineupId:null, confirmed:false, simulada:false, dirty:false };
+    // Solo se precarga en la jornada que se está jugando. En una pasada en la
+    // que no alineaste, enseñar un once de relleno sería mentir sobre lo que
+    // hiciste aquella semana.
+    const esLaDeAhora = j === clamp(S.league.current_jornada) && jornadaOpen();
+    const pre = esLaDeAhora ? borradorDesdeAnterior(await onceAnterior(j)) : null;
+    S.draft = pre
+      ? { jornada:j, formation:pre.formation, slots:pre.slots, lineupId:null,
+          confirmed:false, simulada:false, dirty:false, desdeAnterior:pre }
+      : { jornada:j, formation:'1-4-4-2', slots:buildSlots('1-4-4-2'),
+          lineupId:null, confirmed:false, simulada:false, dirty:false };
   }
   return S.draft;
 }
@@ -1649,12 +1753,8 @@ async function renderPlantilla(){
 
   // El once con el que se cuentan los cambios. Se pide una vez por jornada y
   // se guarda: no cambia mientras editas.
-  if(!refCache[j]){
-    try{ refCache[j] = await DB.onceReferencia(j); }
-    catch(err){ refCache[j] = { limite:null, jornada_ref:null, jugadores:[] }; }
-    if(stale(seq)) return;
-  }
-  const ref = refCache[j];
+  const ref = await onceAnterior(j);
+  if(stale(seq)) return;
   const anteriores = new Set(ref.jugadores || []);
   const cambiados = (d.slots || [])
     .filter(s => s.club_player_id && !anteriores.has(s.club_player_id));
@@ -1742,6 +1842,13 @@ async function renderPlantilla(){
     ${editable ? '' : '<div class="banner locked">🔒 Esta jornada no se puede editar. Solo consulta.</div>'}
     ${d.simulada ? `<div class="banner warnb">🎲 <strong>Este once no lo has puesto tú.</strong> Lo dejó el simulador
       de la organización para probar el juego. Cámbialo a tu gusto${editable ? ' y al guardar pasa a ser tuyo' : ''}.</div>` : ''}
+    ${d.desdeAnterior ? `<div class="banner infob">↩️ <span><strong>Hemos partido de tu once de la jornada ${
+      d.desdeAnterior.deJornada}.</strong> ${d.desdeAnterior.faltan
+        ? (d.desdeAnterior.faltan === 1
+            ? 'Falta 1 por rellenar: ese jugador ya no está en su club.'
+            : `Faltan ${d.desdeAnterior.faltan} por rellenar: esos jugadores ya no están en su club.`)
+        : 'Están los once.'} Todavía no está guardado: repásalo, cámbialo a tu gusto y dale a
+      confirmar.</span></div>` : ''}
     <div class="toolbar">
       <label style="margin:0;" for="formSel">Formación</label>
       <select id="formSel" style="max-width:150px;" ${editable?'':'disabled'}>

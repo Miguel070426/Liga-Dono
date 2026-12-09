@@ -331,9 +331,15 @@
     font-size:16px; font-weight:bold; display:flex; align-items:center; justify-content:center;
   }
   .bs-side.winner .crest-sm{ background:linear-gradient(150deg, var(--gold), var(--gold-dim)); color:#0a1712; border-color:var(--gold); }
-  .bs-name{ font-size:15px; text-transform:uppercase; letter-spacing:0.5px; line-height:1.15; }
+  /* Sin mayúsculas, que era lo único que gritaba en toda la pantalla desde
+   que se las quitamos al resto el 3/12. Punto 6 de la lista de Miguel. */
+.bs-name{ font-size:15px; letter-spacing:0.2px; line-height:1.15; }
   .bs-side.winner .bs-name{ color:var(--gold); font-weight:bold; }
   .bs-owner{ font-size:11px; color:var(--chalk-dim); }
+/* Quién juega en casa. Desde que cada uno se ve a sí mismo a la izquierda,
+   el sitio ya no lo dice, y en el playoff el local gana los empates. */
+.bs-casa{ font-size:9px; letter-spacing:.5px; color:var(--gold); vertical-align:1px;
+  background:rgba(232,184,75,0.14); border-radius:4px; padding:1px 5px; margin-left:5px; }
   .bs-mid{ text-align:center; padding:0 6px; }
   .bs-nums{ font-size:52px; line-height:1; font-weight:bold; font-variant-numeric:tabular-nums; letter-spacing:-1px; white-space:nowrap; }
   .bs-nums .sep{ color:var(--chalk-dim); font-weight:normal; margin:0 6px; font-size:34px; vertical-align:middle; }
@@ -357,7 +363,10 @@
   .cat-val.t{ color:var(--gold); }
   .cat-core{ min-width:0; }
   .cat-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px; }
-  .cat-name{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--chalk-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* Sin mayúsculas. En mayúsculas y con letra espaciada, «Puntos por equipo»
+     pedía 154 px y tenía 133, y «Minutos jugados» se cortaba por dos. Lo
+     denunció Pascual y se midió: quitando solo esto caben las ocho. */
+  .cat-name{ font-size:11px; letter-spacing:0; color:var(--chalk-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cat-name .ic{ margin-right:6px; }
   .cat-pt{ font-size:10px; padding:2px 8px; border-radius:10px; background:rgba(244,241,230,0.08);
     color:var(--chalk-dim); white-space:nowrap; letter-spacing:0.5px; }
@@ -625,12 +634,18 @@
 .toast.good{ border-color:var(--win); }
 
 .banner{
+  /* El texto va en un solo <span>. Sin eso, al ser flex cada trozo —cada
+     <strong> y cada cacho de texto suelto— se convierte en un elemento que
+     salta de línea por su cuenta, y la frase se lee a bloques. */
   display:flex; align-items:center; gap:10px; flex-wrap:wrap;
   padding:11px 16px; border-radius:8px; font-size:12px; line-height:1.5; margin-bottom:16px;
 }
 .banner.locked{ background:rgba(232,184,75,0.1); border-left:3px solid var(--gold); color:var(--chalk-dim); }
 .banner.error{ background:rgba(193,68,58,0.12); border-left:3px solid var(--red-card); color:var(--chalk); }
 .banner.warnb{ background:rgba(95,139,199,0.12); border-left:3px solid var(--blue); color:var(--chalk); }
+/* El once que viene precargado de la jornada anterior. Verde, no ámbar:
+   no es un aviso de que algo vaya mal, es el juego echando una mano. */
+.banner.infob{ background:rgba(95,174,122,0.12); border-left:3px solid var(--win); color:var(--chalk); }
 
   /* ---------- AVISO EN VIVO ---------- */
   /* Cuando la liga se mueve, la chapa de la jornada da un destello: se nota
@@ -650,6 +665,7 @@
   .aviso-vivo:hover{ background:#f3c862; }
   .aviso-vivo:focus-visible{ outline-offset:2px; }
 .banner strong{ color:var(--gold); }
+.banner > span{ flex:1 1 0; min-width:0; }
 
 .save-state{ font-size:11px; color:var(--chalk-dim); }
 .save-state.saving{ color:var(--gold); }

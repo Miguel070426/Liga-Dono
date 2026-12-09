@@ -41,7 +41,7 @@ ejecutándolo, no leyéndolo.
 - **Al dato que viene de fuera hay que olerlo, no solo cuadrarlo.** El 8/12 la
   jornada 2 tenía los diez partidos a la misma hora —la API devuelve una fecha
   de relleno hasta que La Liga publica los horarios— y de ahí salía una hora de
-  cierre el domingo cuando el primer partido era el viernes. Las once baterías
+  cierre el domingo cuando el primer partido era el viernes. Las baterías
   en verde y la autocomprobación del panel también: ninguna de las dos se
   pregunta si el dato de partida tiene sentido, solo si las cuentas cuadran
   entre sí. Lo cazó Miguel, y eso es exactamente lo que no debe pasar. Cuando
@@ -66,7 +66,7 @@ ejecutándolo, no leyéndolo.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — once baterías con Playwright contra una base falsa.
+- `pruebas/` — trece baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -176,12 +176,17 @@ desde el panel; nadie los calcula solo.
    `app.ciclo`), de cuando la liga era de doce. Ahora la última es la 10. No
    rompe nada, pero al acabar la liga regular se quedaría enseñando una
    jornada 11 vacía. Se arregla junto con el playoff.
-3. **Una alineación de relleno.** Miguel lo preguntó el 27/11 y quedó en
-   estudio: un botón «rellénamelo» que el jugador pulsa y puede retocar (sí),
-   y como respaldo automático repetir el once de la jornada anterior en vez de
-   sortear uno (mejor que el azar: no inventa equipo, premia a quien se
-   molestó una vez y no gasta cambios). El azar, si se hace, de verdad al
-   azar: si el botón monta el mejor once posible, quien se lo curra sale
+3. ~~**Una alineación de relleno.**~~ **Hecho el 9/12.** Al abrir una jornada
+   nueva se parte del último once válido, **como borrador y sin confirmar**:
+   nadie queda alineado por la espalda. El que ya no está en su club no se
+   arrastra y su hueco se queda vacío, que es donde hay que mirar. La
+   formación se deduce de las posiciones del once anterior. Lo pidió Miguel en
+   noviembre, lo propuso Pascual por su cuenta en diciembre y la regla de
+   minutos lo volvió urgente. Lo vigila `pruebas/t-borrador.mjs`.
+
+   Queda por hacer la otra mitad de la idea: el botón «rellénamelo» que
+   completa los huecos. Si se hace, el azar tiene que ser **de verdad al
+   azar**: si el botón monta el mejor once posible, quien se lo curra sale
    perdiendo frente a quien pulsa un botón.
 4. **El diario estadístico.** Idea suya, aparcada el 3/12 hasta después de la
    jornada 1. Un «parte» de frases sacadas de los números: «Belu gana su
@@ -234,7 +239,7 @@ desde el panel; nadie los calcula solo.
    Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
    datos inventados**, con nombres cortos y estadísticas iguales. Por eso
    dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
-   once baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
+   trece baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
 
    Y el 5/12 esto tuvo una segunda vuelta: una línea medida con nombres de
    club **reales** se partió igual en el móvil de Miguel, porque la medí a
@@ -242,9 +247,10 @@ desde el panel; nadie los calcula solo.
    un ancho, medirlo con la letra forzada a 15-16 px, no con la del navegador
    de las pruebas. Y mirar las capturas a doble resolución: a resolución
    normal no se ve que un texto de 11 px haya quedado ilegible.
-6. **Quitar las mayúsculas del titular del hero** («DESCANSAS ESTA JORNADA»,
-   `.bs-name` en app.css). Se quedó sin cambiar el 3/12 cuando se quitaron
-   las del resto y ahora es lo único que grita en toda la pantalla.
+6. ~~**Quitar las mayúsculas del titular del hero.**~~ **Hecho el 9/12**, junto
+   con las de los nombres de las ocho categorías, que además eran la causa de
+   que «Puntos por equipo» y «Minutos jugados» se cortaran: en mayúsculas y
+   con letra espaciada pedían 154 px y tenían 133.
 7. Pendientes suyos en Supabase: borrar las dos cuentas de prueba sueltas
    (`uprueba@` y `zz-prueba-longitud@`) y activar la protección de contraseñas
    filtradas (*Authentication → Sign In / Providers*, no *Database → Policies*).

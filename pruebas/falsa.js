@@ -218,7 +218,28 @@
         clubes_fuera: D.clubesFuera
       });
     },
-    async onceReferencia(){ return {limite: null, jornada_ref: null, jugadores: []}; },
+    /* El último once válido tuyo antes de esta jornada, igual que la de
+       verdad: los identificadores de los jugadores, la jornada de la que
+       salen y cuántos cambios te quedan.
+
+       Antes devolvía siempre vacío, y eso es una base falsa más blanda que
+       la real: con ella jamás se habría visto si la precarga del once
+       anterior funciona, porque nunca había once anterior que precargar. */
+    async onceReferencia(jornada){
+      const yo = yo_();
+      if(!yo) return {limite: null, jornada_ref: null, jugadores: []};
+      const previas = D.lineups
+        .filter(l => l.manager_id === yo.id && l.jornada < jornada
+                  && (l.lineup_slots || []).some(s => s.club_player_id))
+        .sort((a, b) => b.jornada - a.jornada);
+      if(!previas.length) return {limite: null, jornada_ref: null, jugadores: []};
+      const ref = previas[0];
+      return copia({
+        limite: 7,
+        jornada_ref: ref.jornada,
+        jugadores: (ref.lineup_slots || []).map(s => s.club_player_id).filter(Boolean)
+      });
+    },
 
     // Lo que lleva cada jugador en la temporada. Por defecto vacío, como está
     // la liga de verdad hasta octubre; `__conTemporada()` lo rellena para

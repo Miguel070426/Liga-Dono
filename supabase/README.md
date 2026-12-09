@@ -2360,6 +2360,91 @@ el patrón se repite — diez partidos a la misma hora, un titular sin minutos,
 un marcador que no cambia en cuatro horas. Cuando algo del mundo real entra
 en la base, hay que preguntarle si es verosímil, no solo si cuadra.
 
+## La revisión de Pascual, primera tanda (9/12)
+
+Miguel pasó un informe largo de Pascual sobre la pinta del juego. Buen
+informe: entiende la mecánica, no solo la estética. El hallazgo que mejor lo
+demuestra es que **ganar 18-17 vale lo mismo que ganar 18-0**, y de ahí
+deduce que las barras proporcionales de cada categoría sobran, porque dan
+protagonismo a una diferencia que no cuenta para nada. Es cierto.
+
+Se comprobaron sus números contra la base antes de hacerle caso: el 18-17 de
+puntos por equipo del cruce Null City – Real Paskdrid es exacto.
+
+### Lo que entró hoy
+
+**Las mayúsculas de las ocho categorías.** Pascual denunció que en el móvil
+salía «Puntos por...» y «Minutos ju...». Se midió el DOM en vez de estimarlo
+—la lección del 8/12— y la causa estaba clara: en mayúsculas y con letra
+espaciada, «Puntos por equipo» pide 154 px y tiene 133, y «Minutos jugados»
+se cortaba por dos píxeles. Quitando solo las mayúsculas, 115 px y caben las
+ocho. De paso se quitaron también las del titular del hero, que era el punto
+6 de la lista de Miguel y lo único que seguía gritando en la pantalla.
+
+**Partir del once anterior.** Lo pidió Miguel en noviembre, lo propuso
+Pascual por su cuenta en diciembre, y la regla de minutos lo volvió urgente:
+hasta ahora el que no tocaba su once seguía cobrando una cuarta parte del
+juego, y desde la jornada 2 ya no. Tres caminos distintos al mismo sitio.
+
+Lo delicado no es precargar, es **no pasarse**:
+
+- Va como **borrador sin guardar**. Un once precargado y dado por confirmado
+  dejaría alineado a quien no ha entrado a mirarlo, y ese es precisamente el
+  que no se entera. El aviso lo dice con todas las letras.
+- **El jugador que ya no está en su club no se arrastra.** Su hueco se queda
+  vacío, que es exactamente donde hay que mirar. Arrastrarlo sería alinear a
+  alguien que no puede puntuar sin que te enteres.
+- **Solo en la jornada que se está jugando.** En una pasada en la que no
+  alineaste, enseñar un once de relleno sería mentir sobre lo que hiciste.
+- La formación se deduce de las posiciones del once anterior, porque
+  `once_referencia` devuelve los jugadores y no la formación.
+- Partir del once anterior **no gasta cambios**: salen 0 de 7.
+
+**Tú a la izquierda en tu propio cruce.** Juegues en casa o fuera. Mi pero
+inicial estaba mal planteado —entendí que valía para toda la pantalla, y
+Miguel hablaba solo de tu cruce—, pero dejó una consecuencia real: **la
+posición deja de significar «local»**, y en el playoff el local se lleva un
+plus en cada categoría y además gana los empates. Así que quién juega en casa
+se dice ahora con una etiqueta en vez de deducirse del sitio. Los cruces de
+los demás no se tocan: ahí no hay un «tú» y manda el local.
+
+Y al voltear hay que voltear **todo** con el marcador: los subpuntos, los
+puntos de liga, las ocho categorías, el veredicto y el orden de las
+alineaciones. Si el marcador fuera volteado y las alineaciones no, acabarías
+leyendo el once del rival creyendo que es el tuyo. `pruebas/t-lados.mjs`
+comprueba las cinco cosas.
+
+**La nota del histórico.** Pascual vio que Lamine Yamal no jugó y aun así
+sumó 3 puntos en la jornada 1, y que eso parece un error de cálculo. Lo es a
+la vista, no en la cuenta: la regla de minutos entró en la jornada 2 y no se
+aplicó hacia atrás. Ahora el desglose de cualquier jornada anterior a la que
+estrena la regla lo explica solo.
+
+### Una base falsa que era más blanda que la real
+
+`onceReferencia` devolvía siempre vacío en `pruebas/falsa.js`. Con eso, la
+precarga del once anterior **jamás se habría podido probar**, porque nunca
+había once anterior que precargar: la prueba habría pasado sin ejercitar una
+sola línea de lo nuevo. Ahora busca el último once válido del manager, como
+la de verdad. Es la tercera vez que muerde esta regla.
+
+### Lo que queda, y por qué en este orden
+
+Lo mejor del informe —pulsar una categoría y ver qué jugadores la ganaron—
+va junto con la tabla simplificada, y no antes ni después. La tabla de
+Pascual quita la barra y la chapita del subpunto y deja los números solos,
+que es más limpio pero también **se parece más a un marcador de goles de
+verdad**, y esos números son valores ponderados: el gol de un defensa cuenta
+2. Lo que lo arregla es justo el desplegable. Publicar la tabla primero y el
+desplegable tres semanas después dejaría el juego más confuso que ahora.
+
+Lo mismo con unificar las alineaciones: la tabla de desglose existe para
+zanjar discusiones sobre por qué alguien sacó un 0, y en una liga de amigos
+esa es su función. Se colapsa, no se quita.
+
+El repaso visual completo —márgenes, tipografías, redondeos— es de enero. No
+porque esté mal, sino porque toca toda la aplicación y la liga está en marcha.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
