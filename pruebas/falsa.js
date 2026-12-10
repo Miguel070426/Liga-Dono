@@ -349,6 +349,11 @@
         assists: i % 5 === 0 ? 1 : 0,
         yellow:  i % 6 === 0 ? 1 : 0,
         red:     i % 47 === 0 ? 1 : 0,
+        // Las faltas entraron en el resumen de temporada el 10/12, para poder
+        // ordenar por ellas. La base falsa las devuelve porque la real las
+        // devuelve: sin eso, ordenar por faltas «funcionaría» en las pruebas
+        // dejando a todos a cero.
+        fouls:   i % 4,
         shots:   i % 3,
         minutes: partidos * (titular ? 85 : 22),
         partidos

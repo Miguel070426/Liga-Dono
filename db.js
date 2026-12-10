@@ -397,7 +397,7 @@ export const DB = {
   // de memoria. Se pide una vez y se guarda; no cambia mientras alineas.
   async seasonStats(){
     const { data, error } = await sb.from('player_season_stats')
-      .select('club_player_id,goals,assists,yellow,red,shots,minutes,partidos');
+      .select('club_player_id,goals,assists,yellow,red,fouls,shots,minutes,partidos');
     if(error) throw fail(error, 'No se han podido cargar las estadísticas de los jugadores');
     return data || [];
   },

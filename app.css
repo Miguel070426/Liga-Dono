@@ -482,7 +482,15 @@
   .pick-nom.vacio{ color:var(--chalk-dim); }
   .pick-sub{ display:block; font-size:12.5px; color:var(--chalk-dim); margin-top:1px;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* Los números en su propia línea: la fila pasa de 48 a 62 px. Juntos con
+     el club y el rival se cortaban con los nombres largos, y los minutos
+     —el dato que más sirve— se quedaban fuera. Opción A, 4/12. */
+  .pick-nums{ display:block; font-size:12px; margin-top:2px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .pick-stats{ color:var(--gold-dim); }
+  /* La categoría por la que has ordenado. Es la que vienes a comparar. */
+  .pick-foco{ color:var(--gold); font-weight:700; }
+  .pick-min.pick-foco{ color:var(--gold); }
   .pick-min{ color:rgba(244,241,230,0.4); }
   .pick-sin{ color:rgba(244,241,230,0.3); }
   .pick-veto{ color:var(--red-text); }
@@ -513,6 +521,9 @@
   }
   .selector-cab strong{ color:var(--chalk); letter-spacing:0; font-size:16px; font-weight:600; }
   .selector-filtros{ display:grid; grid-template-columns:1fr 150px; gap:8px; padding:10px 16px 6px; }
+  .selector-orden{ display:flex; align-items:center; gap:8px; padding:0 16px 4px; }
+  .selector-orden label{ margin:0; font-size:11px; color:var(--chalk-dim); flex:0 0 auto; }
+  .selector-orden select{ margin:0; flex:1; }
   .selector-filtros input, .selector-filtros select{ margin:0; }
   .selector-cuenta{
     display:flex; gap:10px; align-items:baseline; flex-wrap:wrap;
@@ -692,6 +703,12 @@
   .aviso-vivo:focus-visible{ outline-offset:2px; }
 .banner strong{ color:var(--gold); }
 .banner > span{ flex:1 1 0; min-width:0; }
+/* El atajo a tu once, dentro del propio aviso. El que lo lee el viernes
+   por la tarde lo que necesita es llegar, no que le recuerden la regla. */
+.banner-ir{ flex:0 0 auto; background:rgba(232,184,75,0.16); border:1px solid var(--gold-dim);
+  color:var(--gold); font-family:inherit; font-size:12px; font-weight:600;
+  border-radius:999px; padding:6px 12px; cursor:pointer; min-height:32px; }
+.banner-ir:hover{ background:rgba(232,184,75,0.26); }
 
 .save-state{ font-size:11px; color:var(--chalk-dim); }
 .save-state.saving{ color:var(--gold); }

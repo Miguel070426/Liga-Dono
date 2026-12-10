@@ -2502,6 +2502,83 @@ sí la lleva.
 **La lección repetida:** las catorce baterías estaban en verde con ese fallo
 dentro. Lo que lo cazó fue mirar la pantalla a doble resolución.
 
+## El buscador, por categorías (10/12)
+
+Tercera y última tanda del informe de Pascual. Miguel volvió a cortar la
+espera —«yo haría hoy lo que falta»— y otra vez tenía razón: publicar el
+jueves por la mañana deja día y medio de margen antes del cierre; lo
+imprudente habría sido el viernes. Es el mismo error de prudencia mal
+entendida que ya me corrigió el día anterior.
+
+### Ordenar por categoría
+
+Es el cambio que mejor encaja con este juego en concreto. En un fantasy
+normal buscas al mejor futbolista; aquí buscas **al que te gana una
+categoría**, que no es lo mismo: el que necesita cerrar la de faltas quiere
+al que más hace, y ese probablemente no sea bueno.
+
+Y cierra el argumento con el que Miguel descartó el 4/12 meter un número
+resumen a la derecha de cada fila: como el juego reparte ocho categorías, no
+existe un número que resuma a un jugador. La respuesta no era elegir un
+número por él, era **dejar que ordene por el que le importa**. Pascual llegó
+a lo mismo por su cuenta.
+
+**Seis de las ocho.** Las dos que faltan —puntos por equipo y portería a
+cero— son del club y no del jugador, y del histórico de los clubes no se
+guarda nada, solo el de los jugadores. Antes que ofrecer un orden inventado,
+no se ofrece.
+
+Para que fueran seis hubo que meter **las faltas en el resumen de temporada**
+(migración 0065): estaban en las dos tablas de origen y se habían quedado
+fuera de la vista. Dos detalles del camino:
+
+- `CREATE OR REPLACE VIEW` **solo deja añadir columnas por detrás**, no en su
+  sitio lógico. `fouls` va al final; el cliente las pide por nombre y da
+  igual.
+- La vista **no** era `security_invoker` y se dejó como estaba. Ponérselo de
+  paso habría cambiado quién ve qué sin que nadie lo hubiera pedido. Se miró
+  `reloptions` antes de reescribirla, no después.
+
+El número de la categoría elegida sale **resaltado en dorado**: si has pedido
+«los que más faltas hacen», el que vienes a comparar tiene que saltar a la
+vista sin buscarlo entre los otros cinco. Y el orden se recuerda entre
+huecos: montando la defensa a base de tarjetas no quieres elegirlo once veces.
+
+### La fila a tres líneas, y la duda que quedaba abierta
+
+La opción A que eligió Miguel el 4/12: nombre, «club · 🏠 rival», y los
+números en su propia línea. Antes iba todo junto y se cortaba —«Racing de
+Santander · 🏠 Deportivo 11⚽ 4🟨 889′ e...»—, perdiendo los minutos, que es
+el dato que más sirve.
+
+Quedaba por decidir si el mismo estilo valía para el buscador **y** para tu
+propia alineación, porque a 62 px por fila la pantalla del once crecería unos
+150 px de scroll. **Se midió con las once filas llenas y la respuesta es que
+no crece casi nada: 22 px.** En el buscador la fila mide 67 px, pero en la
+alineación se queda en 51, porque allí no lleva el rival ni el mismo relleno.
+Así que el mismo estilo vale para los dos sitios y la duda se cierra.
+
+Esto es lo contrario de lo que pasó el 5/12 con el ancho: aquella vez estimar
+en vez de medir escondió un problema; esta vez medir en vez de estimar ha
+quitado uno que no existía.
+
+### El aviso de la jornada
+
+Pascual señaló que el aviso habla de la jornada siguiente mientras estás
+mirando los resultados de la anterior, y que la explicación de que nadie ve
+el once de nadie no hace falta leerla cada semana.
+
+Se le quitó la coletilla —vive en el reglamento, que es su sitio— y se le
+puso **un botón «Mi once →»**. El aviso sale en todas las pantallas, y el que
+lo lee el viernes por la tarde no necesita que le recuerden la regla:
+necesita llegar.
+
+### Lo que queda del informe
+
+Las pestañas «Mi equipo / Rival» en el móvil y el repaso visual de márgenes y
+tipografías. Las dos para enero: la primera porque toca una pantalla que ya
+se ha tocado tres veces esta semana, y la segunda porque toca todas.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

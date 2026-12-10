@@ -66,7 +66,7 @@ ejecutándolo, no leyéndolo.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — catorce baterías con Playwright contra una base falsa.
+- `pruebas/` — quince baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -215,38 +215,24 @@ desde el panel; nadie los calcula solo.
 
    Y antes de construir nada: comprobar que con seis equipos salen historias
    distintas cada semana y no siempre la misma.
-5. **La fila de elegir jugador, a dos líneas (opción A).** Decidido el 4/12
-   mirando maquetas. La segunda línea iba amontonada —club, rival y cinco
-   números— y con nombres largos **se cortaba**: «Racing de Santander · 🏠
-   Deportivo 11⚽ 4🟨 889′ e...». Los minutos, que es el dato que más sirve,
-   se quedaban fuera.
+5. ~~**La fila de elegir jugador, a dos líneas (opción A).**~~ **Hecha el
+   10/12**, junto con el buscador ordenable, porque es la misma pantalla.
+   Nombre arriba, «club · 🏠 rival» en la segunda y los números en la tercera.
+   Con la letra forzada a 15-16 px no se corta ninguna.
 
-   Queda así: nombre arriba, «club · 🏠 rival» en la segunda, y los números en
-   la tercera. La fila pasa de 48 a 62 px.
+   **La duda que quedaba abierta ya tiene respuesta, y es la contraria de la
+   que temíamos:** se usa el mismo estilo en los dos sitios. En el buscador la
+   fila mide 67 px, pero en tu propia alineación se queda en 51, así que el
+   once entero **crece 22 px, no los 150 que calculamos**. Medido con las once
+   filas llenas, no estimado.
 
-   Se le ofreció también meter los números en una columna a la derecha, más
-   fácil de comparar de un vistazo, y lo descartó con mejor argumento que el
-   mío: una columna solo cabe un número, y **este juego tiene ocho
-   categorías**, así que no existe un número que resuma a un jugador. El que
-   busca portero quiere portería a cero y el que busca defensa quiere
-   tarjetas. «Que cada uno busque lo que quiera», dijo, y tiene razón.
+   **Y el buscador ya se ordena por categoría**, que es lo que pidió Pascual y
+   lo que cierra tu propio argumento: como no existe un número que resuma a un
+   jugador cuando hay ocho categorías, que cada uno ordene por la que busca.
+   Son seis de las ocho; puntos por equipo y portería a cero son del club y
+   del histórico de los clubes no se guarda nada. El número de la categoría
+   elegida sale resaltado. Lo vigila `pruebas/t-buscador.mjs`.
 
-   **Lo que falta por decidir antes de tocar nada:** esa misma fila se usa en
-   el buscador Y en la alineación propia. A 62 px, la pantalla de tu once
-   crece unos 150 px de scroll. Hay que maquetar las dos y ver si conviene el
-   mismo estilo en los dos sitios o no. Media hora de maquetas.
-
-   Y un aviso que vale para cualquier cambio de pinta: **las pruebas usan
-   datos inventados**, con nombres cortos y estadísticas iguales. Por eso
-   dijeron que la línea cabía cuando con datos reales se cortaba. Pasan las
-   catorce baterías ≠ se ve bien. Para eso hay que mirarlo con datos de verdad.
-
-   Y el 5/12 esto tuvo una segunda vuelta: una línea medida con nombres de
-   club **reales** se partió igual en el móvil de Miguel, porque la medí a
-   11 px y su iPhone agranda por su cuenta el texto pequeño. Así que al medir
-   un ancho, medirlo con la letra forzada a 15-16 px, no con la del navegador
-   de las pruebas. Y mirar las capturas a doble resolución: a resolución
-   normal no se ve que un texto de 11 px haya quedado ilegible.
 6. ~~**Quitar las mayúsculas del titular del hero.**~~ **Hecho el 9/12**, junto
    con las de los nombres de las ocho categorías, que además eran la causa de
    que «Puntos por equipo» y «Minutos jugados» se cortaran: en mayúsculas y

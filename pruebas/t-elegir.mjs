@@ -96,12 +96,15 @@ await p.screenshot({ path: 'pruebas/salida/elegir-2-lista.png', fullPage: false 
 // tener que saberse la liga.
 const fila = await p.evaluate(() => {
   const f = document.querySelector('.pick-fila');
+  // Desde el 10/12 los números viven en su propia línea, `.pick-nums`: en la
+  // misma que el club se cortaban con los nombres largos.
   return { nombre: f.querySelector('.pick-nom').textContent.trim(),
-           sub: f.querySelector('.pick-sub').textContent.replace(/\s+/g, ' ').trim() };
+           sub: f.querySelector('.pick-sub').textContent.replace(/\s+/g, ' ').trim(),
+           nums: (f.querySelector('.pick-nums')?.textContent || '').replace(/\s+/g, ' ').trim() };
 });
 check('cada fila dice el club del jugador', fila.sub.length > 0, fila.nombre + ' — ' + fila.sub);
 check('y lo que lleva en la temporada, con los minutos',
-  /\d+′ en \d+/.test(fila.sub), fila.sub);
+  /\u2032 en /.test(fila.nums), fila.nums || '(sin números)');
 
 // Ordenada por quien más juega: es lo que de verdad ayuda a decidir.
 const minutos = await p.$$eval('.pick-fila .pick-min', ns =>

@@ -673,15 +673,22 @@ function renderHeader(){
     b.innerHTML = `<div class="banner locked">🔒 <span><strong>Jornada ${j} cerrada.</strong>
       Las alineaciones ya no se pueden cambiar y se han destapado todos los onces.</span></div>`;
   }else if(cierre){
+    // Sin la coletilla de que nadie ve el once de nadie. Es verdad y es
+    // importante la primera vez, pero leerla cada semana es ruido: vive en el
+    // reglamento. Aquí se quedan los dos datos que sirven —hasta cuándo y
+    // cómo llegar— porque el aviso sale en todas las pantallas y el que lo
+    // lee el viernes por la tarde lo que necesita es el atajo.
     b.innerHTML = `<div class="banner locked">✍️ <span><strong>Jornada ${j} abierta.</strong>
-      Puedes cambiar tu once hasta que empiece el primer partido:
-      <strong class="cuenta" id="hastaCierre">${fechaCierre(cierre)}</strong>.
-      Hasta entonces nadie ve el once de nadie.</span></div>`;
+      Cierre: <strong class="cuenta" id="hastaCierre">${fechaCierre(cierre)}</strong>.</span>${
+      S.me ? '<button type="button" class="banner-ir" id="irAlinear">Mi once →</button>' : ''}</div>`;
     marcarCuentaAtras(cierre);
   }else{
     b.innerHTML = `<div class="banner locked">✍️ <span><strong>Jornada ${j} abierta.</strong>
-      Cada uno alinea a ciegas: el once de tu rival no se ve hasta que se cierre la jornada.</span></div>`;
+      Todavía sin fecha de cierre.</span>${
+      S.me ? '<button type="button" class="banner-ir" id="irAlinear">Mi once →</button>' : ''}</div>`;
   }
+  const ir = $('irAlinear');
+  if(ir) ir.addEventListener('click', () => switchView('plantilla'));
   pintarClubesFuera();
 }
 
@@ -1647,21 +1654,32 @@ function lemaLiga(){
   return partes.length > 1 ? partes.join(' · ') : 'Liga fantasy entre amigos';
 }
 
-function lineaTemporada(playerId){
+function lineaTemporada(playerId, destacar){
   const t = S.temporada[playerId];
   // Sin datos no se dice nada. «Sin datos aún» repetido en cada jugador era
   // once veces la misma frase para contar que no hay nada que contar; en la
   // lista de elegir ya lo explica un aviso arriba, una sola vez.
   if(!t || !t.partidos) return '';
+  // La categoría por la que has ordenado va resaltada: si has pedido «los que
+  // más faltas hacen», el número de faltas es el que vienes a comparar y
+  // tiene que saltar a la vista sin buscarlo entre los otros cinco.
   const bits = [];
-  if(t.goals)   bits.push(`${t.goals}⚽`);
-  if(t.assists) bits.push(`${t.assists}🎯`);
-  if(t.yellow)  bits.push(`${t.yellow}🟨`);
-  if(t.red)     bits.push(`${t.red}🟥`);
+  const mete = (clave, texto) => {
+    if(!texto) return;
+    bits.push(destacar === clave
+      ? `<span class="pick-foco">${texto}</span>` : texto);
+  };
+  mete('goals',    t.goals   ? `${t.goals}⚽`   : '');
+  mete('assists',  t.assists ? `${t.assists}🎯` : '');
+  mete('tarjetas', (t.yellow || t.red)
+    ? `${t.yellow ? t.yellow + '🟨' : ''}${t.yellow && t.red ? ' ' : ''}${t.red ? t.red + '🟥' : ''}` : '');
+  mete('fouls',    t.fouls   ? `${t.fouls}⚠️`  : '');
+  mete('shots',    t.shots   ? `${t.shots}🥅` : '');
   // Los minutos van siempre: es el dato que más salva a la hora de elegir.
   // Un jugador con 40 minutos en toda la liga es un suplente, y eso no se
   // deduce de que no haya marcado.
-  bits.push(`<span class="pick-min">${t.minutes}′ en ${t.partidos}</span>`);
+  bits.push(`<span class="pick-min${destacar === 'minutes' || destacar === 'juegan'
+    ? ' pick-foco' : ''}">${t.minutes}′ en ${t.partidos}</span>`);
   return `<span class="pick-stats">${bits.join(' ')}</span>`;
 }
 
@@ -1691,14 +1709,46 @@ function cruceDeLaJornada(partidos){
   return m;
 }
 
+/* ============================================================
+   ORDENAR EL BUSCADOR POR CATEGORÍA
+   ============================================================
+   Lo pidió Pascual y es el cambio que más encaja con este juego en concreto.
+   En un fantasy normal buscas al mejor futbolista; aquí buscas **al que te
+   gana una categoría**, que no es lo mismo. El que necesita cerrar la
+   categoría de faltas quiere al que más hace, y ese probablemente no sea
+   bueno. Es el mismo argumento con el que Miguel descartó el 4/12 meter un
+   número resumen a la derecha: no existe un número que resuma a un jugador
+   cuando el juego reparte ocho categorías.
+
+   Seis de las ocho. Las dos que faltan —puntos por equipo y portería a
+   cero— son del club y no del jugador, y del histórico de los clubes no se
+   guarda nada. Antes que ofrecer un orden inventado, no se ofrece.          */
+const ORDENES = [
+  { key:'juegan',      label:'Los que más juegan', valor:t => t.minutes || 0 },
+  { key:'goals',       label:'Goles',              valor:t => t.goals   || 0 },
+  { key:'assists',     label:'Asistencias',        valor:t => t.assists || 0 },
+  { key:'tarjetas',    label:'Tarjetas',           valor:t => (t.yellow || 0) + (t.red || 0) },
+  { key:'fouls',       label:'Faltas',             valor:t => t.fouls   || 0 },
+  { key:'shots',       label:'Tiros a puerta',     valor:t => t.shots   || 0 },
+  { key:'minutes',     label:'Minutos jugados',    valor:t => t.minutes || 0 },
+  { key:'nombre',      label:'Nombre',             valor:null }
+];
+const ordenPorKey = k => ORDENES.find(o => o.key === k) || ORDENES[0];
+
 function abrirSelector(i, d, fuera, cruces){
-  S.eligiendo = { i, d, fuera, cruces: cruces || {}, texto:'', club:'' };
+  // El orden se recuerda entre huecos: si estás montando la defensa mirando
+  // tarjetas, no quieres volver a elegirlo once veces.
+  S.eligiendo = { i, d, fuera, cruces: cruces || {}, texto:'', club:'',
+                  orden: S.ordenPick || 'juegan' };
   const sl = d.slots[i];
   $('pickTitulo').textContent = `${POS_LABEL[sl.pos]} · hueco ${i + 1}`;
   $('pickBuscar').value = '';
   $('pickClub').innerHTML = '<option value="">Todos los clubes</option>' +
     S.clubs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('pickClub').value = '';
+  $('pickOrden').innerHTML = ORDENES.map(o =>
+    `<option value="${o.key}">${esc(o.label)}</option>`).join('');
+  $('pickOrden').value = S.eligiendo.orden;
   pintarSelector();
   $('selector').classList.remove('hidden');
   document.body.classList.add('con-selector');
@@ -1763,14 +1813,21 @@ function pintarSelector(){
   if(busca)  lista = lista.filter(p => norm(p.name).includes(busca)
                                     || norm(clubName(p.club_id)).includes(busca));
 
-  // Ordena por lo que más ayuda a decidir: primero los que juegan. Con la liga
-  // sin empezar no hay minutos y cae al alfabético, que es lo correcto —sin
-  // datos, cualquier otro orden sería una opinión disfrazada de dato.
-  lista.sort((a, b) => {
-    const ma = (S.temporada[a.id] || {}).minutes || 0;
-    const mb = (S.temporada[b.id] || {}).minutes || 0;
-    return mb - ma || a.name.localeCompare(b.name);
-  });
+  // Por defecto, primero los que juegan: es lo que más ayuda a decidir. Con
+  // la liga sin empezar no hay minutos y cae al alfabético, que es lo
+  // correcto —sin datos, cualquier otro orden sería una opinión disfrazada
+  // de dato. Y desde el 10/12 se puede ordenar por seis de las ocho
+  // categorías, que es lo que de verdad se viene a buscar aquí.
+  const orden = ordenPorKey(e.orden);
+  if(orden.valor){
+    lista.sort((a, b) => {
+      const va = orden.valor(S.temporada[a.id] || {});
+      const vb = orden.valor(S.temporada[b.id] || {});
+      return vb - va || a.name.localeCompare(b.name);
+    });
+  }else{
+    lista.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   const hayDatos = Object.keys(S.temporada).length > 0;
   const cuerpo = $('pickLista');
@@ -1793,9 +1850,15 @@ function pintarSelector(){
             // puedes fichar tampoco le hace falta: contra quién juega no te
             // sirve de nada, y el motivo del veto necesita todo el ancho.
             (e.club || veto) ? '' : cruceHtml(p.club_id)}${
-            // A quien no puedes elegir no le hacen falta sus números: el hueco
-            // se lo queda el motivo, que es lo único que necesitas leer.
-            veto ? ` · <span class="pick-veto">${veto}</span>` : ' ' + lineaTemporada(p.id)}</span>
+            veto ? ` · <span class="pick-veto">${veto}</span>` : ''}</span>${
+            // Los números, en su propia línea. Juntos con el club y el rival
+            // se cortaban —«Racing de Santander · 🏠 Deportivo 11⚽ 4🟨 889′
+            // e...»— y los minutos, que es el dato que más sirve, se quedaban
+            // fuera. Es la opción A que eligió Miguel el 4/12.
+            //
+            // A quien no puedes elegir no se le ponen: el motivo del veto ya
+            // está arriba y es lo único que necesitas leer.
+            veto ? '' : `<span class="pick-nums">${lineaTemporada(p.id, e.orden)}</span>`}
         </span>
         ${elegido ? '<span class="pick-tic" aria-hidden="true">✓</span>' : ''}
       </button>`;
@@ -1819,7 +1882,7 @@ function pintarSelector(){
      ahora también cuando lo hay, que es cuando puede confundir. */
   const aviso = $('pickAviso');
   aviso.textContent = hayDatos
-    ? 'Goles, asistencias, tarjetas y minutos en LaLiga esta temporada. No en la nuestra.'
+    ? 'Goles, asistencias, tarjetas, faltas, tiros y minutos en LaLiga esta temporada. No en la nuestra.'
     : 'Aún no hay estadísticas: la liga no ha empezado.';
   aviso.classList.remove('hidden');
 }
@@ -1840,6 +1903,11 @@ function wireSelector(){
   $('pickClub').addEventListener('change', () => {
     if(!S.eligiendo) return;
     S.eligiendo.club = $('pickClub').value;
+    pintarSelector();
+  });
+  $('pickOrden').addEventListener('change', () => {
+    if(!S.eligiendo) return;
+    S.ordenPick = S.eligiendo.orden = $('pickOrden').value;
     pintarSelector();
   });
   $('pickLista').addEventListener('click', ev => {
@@ -1953,7 +2021,8 @@ async function renderPlantilla(){
           ? `<span class="pick-nom">${esc(s.player_name)}${
                esCambio ? ' <span class="chip-cambio" title="Cuenta como cambio">nuevo</span>' : ''}</span>
              <span class="pick-sub">${esc(clubName(s.club_id) || 'sin club')}${
-               fuera ? ' · ya no está en el club' : ''}${lineaTemporada(s.club_player_id)}</span>`
+               fuera ? ' · ya no está en el club' : ''}</span>
+             <span class="pick-nums">${lineaTemporada(s.club_player_id)}</span>`
           : `<span class="pick-nom vacio">Elegir ${POS_UNO[s.pos]}</span>`}</span>
         ${editable && puesto ? '<span class="pick-cambiar">Cambiar</span>' : ''}
       </button>

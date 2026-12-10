@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=202612090821">
+<link rel="stylesheet" href="app.css?v=202612100754">
 </head>
 <body>
 
@@ -303,6 +303,13 @@
              autocomplete="off" spellcheck="false" aria-label="Buscar jugador por nombre">
       <select id="pickClub" aria-label="Filtrar por club"></select>
     </div>
+    <!-- Ordenar por categoría. En este juego no buscas al mejor futbolista:
+         buscas al que te gana una categoría concreta. El que necesita portero
+         quiere portería a cero y el que busca defensa quiere tarjetas. -->
+    <div class="selector-orden">
+      <label for="pickOrden">Ordenar por</label>
+      <select id="pickOrden" aria-label="Ordenar la lista por categoría"></select>
+    </div>
     <div class="selector-cuenta"><span id="pickCuenta"></span>
       <span class="pick-cruce-cab hidden" id="pickCruce"></span>
       <span class="club-tag hidden" id="pickAviso">Aún no hay estadísticas: la liga no ha empezado.</span>
@@ -311,6 +318,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=202612090821"></script>
+<script type="module" src="app.js?v=202612100754"></script>
 </body>
 </html>
