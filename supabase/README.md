@@ -2579,6 +2579,58 @@ Las pestañas «Mi equipo / Rival» en el móvil y el repaso visual de márgenes
 tipografías. Las dos para enero: la primera porque toca una pantalla que ya
 se ha tocado tres veces esta semana, y la segunda porque toca todas.
 
+## La excepción de la jornada 2 (14/12)
+
+Belu y Marta no llegaron a poner su once en la jornada 2. Sin alineación, los
+dos iban camino de 8-0 y 8-1. Miguel preguntó si se les podía repetir, como
+excepción, el once de la jornada anterior.
+
+**Mi primera respuesta fue que no, y el argumento principal estaba mal.** Dije
+que el que pagaba era JOSEP, que sí había alineado a tiempo y podía ver cómo
+se le daba la vuelta a un 8-0 ganado cumpliendo. Entonces Miguel pidió los
+números, que es lo que había que haber hecho antes de opinar:
+
+| Cruce | Antes | Con el once repetido |
+|---|---|---|
+| Cheetos Pandilla – La Subia CF | 8-0 | **6-4** |
+| Null City – Deportivo de Brujas | 8-1 | **6-4** |
+
+**Ninguno de los dos cruces cambia de dueño.** JOSEP gana igual y se lleva sus
+3 puntos; Miguel también. Lo único que se mueve son los subpuntos, que cuentan
+de desempate en la tabla. O sea que mi objeción era real pero mucho más
+pequeña de lo que la pinté: dije «puede perder el partido» cuando lo que podía
+perder era margen.
+
+La lección es la de siempre en este proyecto, aplicada a una opinión en vez de
+a un dato: **calcular antes de aconsejar**. Un argumento de equidad que suena
+bien puede estar sostenido sobre un supuesto que nadie ha comprobado.
+
+### Lo que se hizo
+
+Se copiaron los dos onces de la jornada 1 tal cual, sin elegir ni retocar
+ningún jugador, y se dejó constancia con un aviso en el juego para los seis:
+que fue la organización, por qué, y que desde la jornada 3 lo hará el juego
+solo. La transparencia aquí no es un detalle: es lo que separa una excepción
+anunciada de un apaño.
+
+Daba igual hacerlo entonces o esperar al último partido —el Espanyol–Celta de
+esa noche—, porque los resultados son vistas y se recalculan solos: el partido
+se sumó después a los dos lados. Es la misma propiedad que el 8/12 obligó a
+meter `minutos_desde` en una columna, aquí jugando a favor.
+
+`app.comprobar_jornada(2)` pasa las nueve pruebas después del cambio.
+
+### Lo que queda, y es lo importante
+
+Esto fue un parche de una vez. Lo que lo hace innecesario es el **respaldo
+automático**: si al cerrar la jornada alguien no ha alineado, el juego repite
+su último once válido **en ese momento**, antes de que empiece ningún partido.
+Ahí sí es a ciegas de verdad, que es lo único que lo hace limpio.
+
+Está medio construido: `borradorDesdeAnterior` y `once_referencia` ya saben
+sacar el último once válido y colocarlo por posiciones. Falta llevarlo al
+cierre de la jornada, en la base, y anunciarlo antes de que entre.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

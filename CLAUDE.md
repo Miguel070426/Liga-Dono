@@ -184,10 +184,21 @@ desde el panel; nadie los calcula solo.
    noviembre, lo propuso Pascual por su cuenta en diciembre y la regla de
    minutos lo volvió urgente. Lo vigila `pruebas/t-borrador.mjs`.
 
-   Queda por hacer la otra mitad de la idea: el botón «rellénamelo» que
-   completa los huecos. Si se hace, el azar tiene que ser **de verdad al
-   azar**: si el botón monta el mejor once posible, quien se lo curra sale
-   perdiendo frente a quien pulsa un botón.
+   **Falta el respaldo automático, y el 14/12 se vio para qué hace falta.**
+   Belu y Marta no alinearon en la jornada 2 e iban a 8-0 y 8-1. Miguel
+   decidió repetirles el once de la jornada 1 como excepción de una vez, con
+   un aviso en el juego para los seis; los dos cruces quedaron 6-4 y no
+   cambiaron de ganador. **Eso no se repite:** lo que toca es que al cerrar
+   la jornada el juego repita solo el último once válido de quien no haya
+   alineado, **en el momento del cierre**, antes de que empiece ningún
+   partido — ahí es a ciegas de verdad, y hecho el lunes no lo es. Medio
+   construido ya: `borradorDesdeAnterior` y `once_referencia` sacan el once y
+   lo colocan por posiciones; falta llevarlo al cierre, en la base, y
+   anunciarlo antes de que entre.
+
+   Y queda el botón «rellénamelo» que completa los huecos. Si se hace, el
+   azar tiene que ser **de verdad al azar**: si el botón monta el mejor once
+   posible, quien se lo curra sale perdiendo frente a quien pulsa un botón.
 4. **El diario estadístico.** Idea suya, aparcada el 3/12 hasta después de la
    jornada 1. Un «parte» de frases sacadas de los números: «Belu gana su
    tercera seguida», «Pascual ha ganado la categoría de goles en las tres
