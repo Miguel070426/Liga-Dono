@@ -77,6 +77,19 @@ await p.waitForTimeout(500);
 check('las barras proporcionales ya no están',
   await p.evaluate(() => document.querySelectorAll('.cat-bar').length === 0));
 
+// ── LAS CHAPITAS, EN COLUMNA RECTA ────────────────────────────────────────
+// Con `space-between` y tres hijos —nombre, chapita y flecha— la chapita se
+// quedaba en medio y su sitio dependía de lo largo que fuera el nombre de la
+// categoría: salía cada una desplazada respecto a la de arriba. Lo vio
+// Miguel el 14/12.
+const chapas = await p.evaluate(() => {
+  const xs = [...document.querySelectorAll('.cat-pt')]
+    .map(n => Math.round(n.getBoundingClientRect().left));
+  return { xs, distintas: new Set(xs).size };
+});
+check('las ocho chapitas del subpunto arrancan en la misma columna',
+  chapas.distintas === 1, chapas.xs.join(' , '));
+
 // ── SE PUEDE ABRIR UNA CATEGORÍA ──────────────────────────────────────────
 const abierto = await p.evaluate(async () => {
   const d = [...document.querySelectorAll('.cat-det')].find(

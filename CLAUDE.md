@@ -184,17 +184,26 @@ desde el panel; nadie los calcula solo.
    noviembre, lo propuso Pascual por su cuenta en diciembre y la regla de
    minutos lo volvió urgente. Lo vigila `pruebas/t-borrador.mjs`.
 
-   **Falta el respaldo automático, y el 14/12 se vio para qué hace falta.**
-   Belu y Marta no alinearon en la jornada 2 e iban a 8-0 y 8-1. Miguel
-   decidió repetirles el once de la jornada 1 como excepción de una vez, con
-   un aviso en el juego para los seis; los dos cruces quedaron 6-4 y no
-   cambiaron de ganador. **Eso no se repite:** lo que toca es que al cerrar
-   la jornada el juego repita solo el último once válido de quien no haya
-   alineado, **en el momento del cierre**, antes de que empiece ningún
-   partido — ahí es a ciegas de verdad, y hecho el lunes no lo es. Medio
-   construido ya: `borradorDesdeAnterior` y `once_referencia` sacan el once y
-   lo colocan por posiciones; falta llevarlo al cierre, en la base, y
-   anunciarlo antes de que entre.
+   **El respaldo automático está hecho** (14/12, migraciones 0066-0067). Lo
+   decidió Miguel el mismo día, después de que Belu y Marta no alinearan en
+   la jornada 2 e fueran camino de 8-0 y 8-1: «si no se confirma alineación
+   se mantenga la de la semana anterior, si no va a ser malo para el juego».
+   Aquella vez se les copió a mano como excepción, con aviso para los seis.
+
+   `app.repetir_once_de_quien_no_alineo` lo hace solo, llamada desde el ciclo
+   **antes del bucle que carga partidos**. Lo delicado es *cuándo*, no *qué*:
+   copiado el lunes, con los resultados encima de la mesa, no es a ciegas por
+   mucho que el once se copie tal cual. Así que solo actúa en dos ventanas, y
+   fuera de ellas se niega aunque se la llame a mano:
+
+   - la jornada sigue abierta y falta **menos de dos horas** para el cierre
+     —da toda la semana para hacerlo uno mismo y el juego entra al final—, o
+   - la jornada ya cerró pero **no se ha cargado ni un partido**.
+
+   Comprobado en los dos sentidos: con la jornada 2 y nueve partidos cargados
+   devuelve 0, y fingiendo que la 3 cerraba copió los seis onces con sus
+   formaciones. La prueba del segundo caso va dentro de un bloque que termina
+   en `RAISE` para que se deshaga sola y no toque datos de verdad.
 
    Y queda el botón «rellénamelo» que completa los huecos. Si se hace, el
    azar tiene que ser **de verdad al azar**: si el botón monta el mejor once

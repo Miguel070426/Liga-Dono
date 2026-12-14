@@ -362,13 +362,20 @@
   .cat-val.wb{ color:var(--blue); }
   .cat-val.t{ color:var(--gold); }
   .cat-core{ min-width:0; }
-  .cat-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px; }
+  /* La chapita del subpunto, en columna recta.
+     Con `space-between` y TRES hijos —nombre, chapita y flecha— la chapita se
+     quedaba en medio, y su sitio dependía de lo largo que fuera el nombre de
+     la categoría: salía cada una desplazada respecto a la de arriba. Ahora va
+     empujada a la derecha con un ancho fijo, así que las ocho caen a plomo.
+     Lo vio Miguel el 14/12. */
+  .cat-head{ display:flex; justify-content:flex-start; align-items:baseline; gap:8px; margin-bottom:5px; }
   /* Sin mayúsculas. En mayúsculas y con letra espaciada, «Puntos por equipo»
      pedía 154 px y tenía 133, y «Minutos jugados» se cortaba por dos. Lo
      denunció Pascual y se midió: quitando solo esto caben las ocho. */
   .cat-name{ font-size:11px; letter-spacing:0; color:var(--chalk-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cat-name .ic{ margin-right:6px; }
   .cat-pt{ font-size:10px; padding:2px 8px; border-radius:10px; background:rgba(244,241,230,0.08);
+    margin-left:auto; min-width:62px; text-align:center;
     color:var(--chalk-dim); white-space:nowrap; letter-spacing:0.5px; }
   .cat-pt.a{ background:rgba(95,174,122,0.18); color:var(--win); }
   .cat-pt.b{ background:rgba(95,139,199,0.18); color:var(--blue); }
