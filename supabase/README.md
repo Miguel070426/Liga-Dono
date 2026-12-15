@@ -2631,6 +2631,72 @@ Está medio construido: `borradorDesdeAnterior` y `once_referencia` ya saben
 sacar el último once válido y colocarlo por posiciones. Falta llevarlo al
 cierre de la jornada, en la base, y anunciarlo antes de que entre.
 
+## El juego, en la pantalla de inicio (15/12)
+
+Miguel lo pidió así: «quiero que el juego sea como una PWA». Con lo que hay
+ahora, se añade a la pantalla de inicio y abre con icono propio, sin barra de
+navegador y a pantalla completa.
+
+### Lo que lleva, y lo que NO lleva a propósito
+
+Manifiesto, iconos (192, 512, uno *maskable* para Android y el de 180 para
+iOS, que no sale del manifiesto) y las etiquetas de iOS. El icono se dibuja
+con Playwright a partir de un SVG, con los colores de la liga, y está pensado
+para leerse a 48 px, que es como se ve de verdad.
+
+**No lleva service worker, y es la decisión importante.** Un service worker
+guarda el juego dentro del móvil y lo sirve desde ahí. Este proyecto ya se
+quemó una vez con una versión vieja pegada a un teléfono —un manager creó dos
+cuentas a medias porque su JavaScript viejo hablaba con la base nueva—, y un
+fallo *dentro* de un service worker es de otra categoría: se queda clavado y
+no se arregla desde el servidor, porque es él quien sirve la versión rota. Sin
+él no hay nada offline; tampoco hay nada que se atasque. Si algún día se pone,
+tiene que ser mirando primero a la red y cayendo al caché solo si no hay, y
+jamás guardando respuestas de Supabase: ver resultados viejos sería peor que
+no ver nada.
+
+### El problema que trae el modo aplicación, y que no es obvio
+
+**Sin barra de navegador no hay botón de recargar ni tirar hacia abajo.** A
+quien se le quede pegada una versión vieja se queda sin salida. Justo lo que
+el proyecto ya sufrió, pero ahora sin escapatoria.
+
+Por eso el pie dice **qué versión llevas puesta** y trae un botón de recargar
+que vuelve a pedir la página con la hora pegada a la dirección, que es lo que
+obliga al móvil a ir a buscarla de verdad.
+
+Y hay una copia dentro de la pantalla de acceso. Esa es la que importa: si la
+versión vieja impide entrar, el pie de abajo queda **detrás** del acceso y no
+se puede ni tocar.
+
+**El intento que salió mal, que es el que enseña algo:** primero subí el pie
+de verdad por encima del acceso con `z-index`. Tapó el botón de fichar plaza
+y se cayeron catorce baterías de golpe. La pantalla de acceso cubre todo a
+propósito; lo que hacía falta no era pelearse con el apilado, era una copia
+dentro. Las baterías lo cazaron en el sitio, no en producción.
+
+### Lo que se vio mirando la captura y no en las pruebas
+
+- La línea de la versión salía **arriba del todo**, encima de «Bienvenido»,
+  porque el hueco se insertó como primer hijo. Se manda al final con
+  `order:99` en vez de colarla entre los pasos del acceso, que se muestran y
+  se ocultan.
+- La bienvenida decía «11 jornadas» y la liga son 10 desde el 27/11. Llevaba
+  tres semanas ahí. El título de la pestaña también seguía diciendo «12
+  Managers».
+
+### Y una base falsa que era más pobre que la real
+
+`pruebas/sitio.sh` **quitaba** los `?v=` de la página de pruebas para que el
+navegador no guardara nada entre tandas. Efecto secundario: el pie no tenía
+versión que enseñar y la comprobación no se podía escribir. Ahora pone un
+`?v=` **nuevo en cada arranque**: ni guarda nada entre tandas, ni miente sobre
+cómo es la página de verdad.
+
+Batería nueva: `pruebas/t-pwa.mjs`, veintiuna comprobaciones. Vigila las dos
+orillas — que lo de instalar esté bien puesto, y que **no se haya colado un
+service worker** sin pensarlo.
+
 ## Estado de la verificación
 
 Comprobado ejecutando SQL con la identidad de un jugador y de la organización:

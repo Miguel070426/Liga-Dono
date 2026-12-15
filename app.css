@@ -260,6 +260,20 @@
   .empty{ text-align:center; color:var(--chalk-dim); padding:30px; font-size:13px; }
   .flex-between{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
   footer.foot{ text-align:center; color:rgba(169,194,179,0.7); font-size:11px; padding:24px; }
+  /* El mismo pie, pero DENTRO de la pantalla de acceso.
+     Primero lo intenté subiendo el pie de verdad por encima del acceso, y
+     tapó el botón de fichar plaza: catorce baterías se cayeron de golpe. La
+     pantalla de acceso lo cubre todo, así que lo que hace falta es una copia
+     dentro, no pelearse con el apilado. */
+  .gate-pie{ margin-top:18px; padding-top:14px; text-align:center; font-size:11px;
+    color:rgba(169,194,179,0.6); border-top:1px solid rgba(244,241,230,0.07); }
+/* La versión y el botón de recargar. En modo aplicación no hay barra de
+   navegador, así que esta es la única forma de traerse la versión nueva. */
+.foot-ver{ color:rgba(244,241,230,0.35); }
+.foot-recargar{ background:none; border:none; padding:2px 4px; margin:0;
+  font-family:inherit; font-size:inherit; color:var(--gold-dim);
+  text-decoration:underline; cursor:pointer; min-height:32px; }
+.foot-recargar:hover{ color:var(--gold); }
 
   /* ---------- HERO (INICIO) ---------- */
   .hero{
@@ -611,7 +625,11 @@
     background:linear-gradient(150deg, #14402c, #0c2318); border:1px solid rgba(232,184,75,0.35);
     border-radius:16px; padding:28px; width:100%; max-width:440px; box-shadow:0 20px 60px rgba(0,0,0,0.6);
     margin:auto;
+    /* En columna para poder mandar la línea de la versión al final sin tener
+       que colarla entre los pasos del acceso, que se muestran y se ocultan. */
+    display:flex; flex-direction:column;
   }
+  .gate-pie{ order:99; }
   .gate .kick{ font-size:11px; letter-spacing:3px; color:var(--gold-dim); text-transform:uppercase; }
   .gate h2{ color:var(--chalk); font-size:24px; border:none; margin:6px 0 4px; }
   .gate p.lead{ font-size:13px; color:var(--chalk-dim); margin:0 0 18px; line-height:1.5; }

@@ -662,7 +662,7 @@ function renderHeader(){
   hc.classList.toggle('con-escudo', !!S.me);
   hc.innerHTML = S.me ? ESC.escudoDe(S.me, { clase:'esc-mini' }) : '⚽';
 
-  $('footNote').textContent = S.isAdmin ? 'Modo dirección activo' : 'Liga Fantasy';
+  pintarPie();
 
   const b = $('globalBanner');
   const e = S.jEstado || {};
@@ -690,6 +690,46 @@ function renderHeader(){
   const ir = $('irAlinear');
   if(ir) ir.addEventListener('click', () => switchView('plantilla'));
   pintarClubesFuera();
+}
+
+/* El pie: qué versión llevas puesta y cómo traerte la nueva.
+   Puesto en la pantalla de inicio, el juego abre sin barra de navegador, y
+   entonces **no hay botón de recargar ni tirar hacia abajo**. Si a alguien se
+   le queda pegada una versión vieja, se queda sin salida: ya pasó una vez con
+   un manager que creó dos cuentas a medias porque su móvil seguía con el
+   JavaScript viejo hablando con la base nueva.
+
+   Por eso el pie dice la versión y se puede tocar para recargar. No es
+   decoración: es la única salida que queda en modo aplicación. Y recarga con
+   la hora pegada a la dirección, que es lo que obliga al móvil a ir a buscar
+   la página de verdad en vez de darte la que tenía guardada. */
+function versionPuesta(){
+  const src = document.querySelector('script[src*="app.js"]')?.getAttribute('src') || '';
+  return (src.match(/v=(\d+)/) || [])[1] || '';
+}
+function pintarPie(){
+  const v = versionPuesta();
+  const recarga = id =>
+    `<button type="button" class="foot-recargar" id="${id}">Recargar</button>`;
+  const version = v ? ` · <span class="foot-ver">versión ${esc(v)}</span>` : '';
+  const alPulsar = id => {
+    const b = $(id);
+    if(b) b.addEventListener('click', () =>
+      location.replace(location.pathname + '?r=' + Date.now()));
+  };
+
+  const pie = $('footNote');
+  if(pie){
+    pie.innerHTML = `${S.isAdmin ? 'Modo dirección activo' : 'Liga Dono'}${version} · ${recarga('recargarBtn')}`;
+    alPulsar('recargarBtn');
+  }
+  // Y la copia de dentro del acceso, que es donde el pie de verdad no llega.
+  const gp = $('gatePie');
+  if(gp){
+    gp.innerHTML = `${version.replace(/^ · /, '')} · ${recarga('recargarGate')}`;
+    gp.classList.remove('hidden');
+    alPulsar('recargarGate');
+  }
 }
 
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -3596,6 +3636,11 @@ $('jNext').addEventListener('click', () => { S.viewJornada = clamp(S.viewJornada
 $('jNow').addEventListener('click',  () => { S.viewJornada = clamp(S.league.current_jornada); renderJornada(); });
 
 (async function init(){
+  // El pie, desde el primer momento y aunque no hayas entrado. Es justo en la
+  // pantalla de acceso donde más falta hace: si a alguien se le queda pegada
+  // una versión vieja, puede que ni llegue a poder entrar, y en modo
+  // aplicación no tiene barra de navegador con la que recargar.
+  pintarPie();
   wireAuth();
   try{
     if(await DB.session()){

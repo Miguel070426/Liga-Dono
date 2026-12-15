@@ -62,11 +62,31 @@ ejecutándolo, no leyéndolo.
   los onces ajenos. Una base falsa más blanda convierte las pruebas en un
   sello de goma.
 
+## Se pone en la pantalla de inicio (15/12)
+
+Lo pidió Miguel. Con el manifiesto, los iconos de `icono/` y las etiquetas de
+iOS, el juego se añade a la pantalla de inicio y abre con icono propio, sin
+barra de navegador.
+
+**NO lleva service worker, y no es un olvido.** Un service worker guarda el
+juego en el móvil y lo sirve desde ahí; un fallo dentro de él se queda clavado
+en el teléfono de la gente y no se arregla desde el servidor, porque es él
+quien sirve la versión rota. Este proyecto ya perdió un día por una versión
+vieja pegada a un móvil. Si algún día se pone: mirando primero a la red,
+cayendo al caché solo si no hay, y **jamás** guardando respuestas de Supabase.
+
+**Y lo que el modo aplicación se lleva por delante:** sin barra de navegador
+no hay botón de recargar. Por eso el pie dice la versión y trae un «Recargar»,
+y hay **una copia dentro de la pantalla de acceso** — si la versión vieja
+impide entrar, el pie de abajo queda detrás del acceso y no se puede tocar.
+Subir el pie con `z-index` no vale: tapa el botón de fichar plaza y tira
+catorce baterías. Probado.
+
 ## Dónde está cada cosa
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — quince baterías con Playwright contra una base falsa.
+- `pruebas/` — dieciséis baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 

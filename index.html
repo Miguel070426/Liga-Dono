@@ -3,7 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Liga Fantasy · 12 Managers</title>
+<title>Liga Dono</title>
+
+<!-- ============ PARA PONERLA EN LA PANTALLA DE INICIO ============
+     Con esto el juego se instala como una aplicación: icono propio, sin
+     barra del navegador y a pantalla completa.
+
+     NO lleva service worker a propósito. Un service worker guarda el juego
+     en el móvil y lo sirve desde ahí, y este proyecto ya se ha quemado una
+     vez con eso: a un manager le creó dos cuentas a medias porque su móvil
+     seguía con el JavaScript viejo hablando con la base nueva. Un fallo en
+     el service worker se queda clavado en el teléfono de la gente y no se
+     puede arreglar desde aquí, porque el propio service worker sirve la
+     versión rota. Sin él no hay nada offline, pero tampoco hay nada que se
+     quede atascado.                                                      -->
+<link rel="manifest" href="manifest.json?v=202612150729">
+<meta name="theme-color" content="#0d2018">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Liga Dono">
+<!-- «black» y no «black-translucent»: el translúcido mete el contenido
+     debajo del reloj y la cabecera no está hecha para esquivarlo. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icono/icono-apple-180.png?v=202612150729">
+<link rel="icon" href="icono/icono-192.png?v=202612150729" type="image/png">
 <!-- La ?v= de estos dos hay que subirla al cambiar app.js, db.js o app.css.
      Sin ella el navegador puede quedarse con la versión de antes durante días:
      a un manager le creó dos cuentas a medias porque su móvil seguía con el
@@ -11,19 +34,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=202612140722">
+<link rel="stylesheet" href="app.css?v=202612150729">
 </head>
 <body>
 
 <!-- =================== PANTALLAS DE ACCESO =================== -->
 <div class="overlay hidden" id="authOverlay">
   <div class="gate">
+    <!-- Se rellena desde `pintarPie`. Puesto en la pantalla de inicio no hay
+         barra de navegador, y si a alguien se le queda pegada una versión
+         vieja puede que ni llegue a entrar: aquí tiene la salida. -->
+    <div class="gate-pie hidden" id="gatePie"></div>
 
     <!-- bienvenida -->
     <div class="auth-step" id="stepWelcome">
-      <div class="kick">Liga Fantasy · 12 Managers</div>
+      <div class="kick">Liga Dono</div>
       <h2>Bienvenido</h2>
-      <p class="lead">Once titulares de toda Primera, 11 jornadas y playoffs.</p>
+      <p class="lead">Once titulares de toda Primera, 10 jornadas y playoffs.</p>
       <button class="btn big wide" id="goClaim">Es mi primera vez · fichar plaza</button>
       <button class="btn ghost wide" id="goSignIn" style="margin-top:9px;">Ya tengo cuenta · entrar</button>
       <p class="lead" style="margin:16px 0 0;font-size:12px;">
@@ -320,6 +347,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=202612140722"></script>
+<script type="module" src="app.js?v=202612150729"></script>
 </body>
 </html>
