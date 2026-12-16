@@ -111,6 +111,37 @@ if(gate && gate.alcanzable){
     /\?r=\d+/.test(p.url()), p.url().split('/').pop());
 }
 
+// ── LAS ESQUINAS DEL ICONO ────────────────────────────────────────────────
+// Los tres iconos salen sin redondear a propósito: las esquinas las redondea
+// el sistema (iOS siempre, y Android recorta el de 512 con la forma que use
+// cada móvil). Lo que no puede pasar es que salgan BLANCAS, que es como
+// estuvieron: se dibujaban ya redondeadas sobre el fondo blanco de la página
+// y quedaba una medialuna blanca en cada esquina. No lo caza ninguna otra
+// prueba, porque el fichero existe y pesa lo suyo. Solo se ve mirando el
+// píxel, y por eso se mira aquí.
+const esquinas = await p.evaluate(async rutas => {
+  const fuera = {};
+  for(const ruta of rutas){
+    const img = new Image();
+    img.src = ruta;
+    await img.decode();
+    const lienzo = document.createElement('canvas');
+    lienzo.width = img.width; lienzo.height = img.height;
+    const ctx = lienzo.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const px = (x, y) => [...ctx.getImageData(x, y, 1, 1).data];
+    fuera[ruta] = [px(0, 0), px(img.width - 1, 0),
+                   px(0, img.height - 1), px(img.width - 1, img.height - 1)];
+  }
+  return fuera;
+}, ['icono/icono-192.png', 'icono/icono-512.png', 'icono/icono-apple-180.png']);
+
+for(const [ruta, cuatro] of Object.entries(esquinas))
+  check(`las esquinas de ${ruta.split('/').pop()} son verde noche, no blancas`,
+    cuatro.every(([r, g, az, opaco]) => opaco === 255 &&
+      Math.abs(r - 13) < 6 && Math.abs(g - 32) < 6 && Math.abs(az - 24) < 6),
+    'esquina: ' + JSON.stringify(cuatro[0]));
+
 await b.close();
 console.log(errores.length ? '\nERRORES: ' + errores.join(' | ') : '\nERRORES: ninguno');
 process.exit(errores.length ? 1 : 0);

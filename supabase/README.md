@@ -2756,3 +2756,41 @@ batería, y las tres veces era algo visual.
 De paso cayeron los últimos «Liga Fantasy» de la cabecera y el pie, que es
 como se llamaba esto antes de ser Liga Dono.
 
+
+## El icono: un balón no se puede dibujar pequeño (16/12)
+
+Miguel: «el logo me parece un poco raro, parece un balón mal hecho». Tenía
+razón, y al buscar el porqué salió algo más útil que el fallo.
+
+**Un balón de fútbol no se deja dibujar a 48 px**, que es como se ve de verdad
+en la pantalla de inicio. Es blanco con manchas negras: al encoger, las
+manchas se juntan. Se probó el mismo balón con las proporciones arregladas
+—pentágono más pequeño, costuras llegando al borde— y **seguía pareciendo un
+tapacubos**: las líneas saliendo del centro se leen como radios de una rueda.
+No era que estuviera mal dibujado; era que esa idea no funciona a ese tamaño.
+
+Lo que sí funciona es una cara. Se reconoce por pequeña que sea, y tres
+manchas negras en el borde bastan para que se lea «balón» y no «pelota de
+playa». Divertido y legible a la vez, que era lo difícil.
+
+Se le enseñaron ocho opciones en dos tandas (balón arreglado, escudo con LD,
+solo LD, escudo con balón; luego balón con cara, cabra, corona, balón
+gritando). Eligió el balón con cara. **Las dos tandas se miraron al tamaño
+real antes de enseñárselas** y de ahí salieron los descartes: el balón
+gritando tenía la boca pegada a las manchas de abajo y a 58 px era un churro.
+
+### Y de paso, las esquinas blancas
+
+Los iconos se dibujaban con las esquinas ya redondeadas sobre el fondo blanco
+de la página, así que **las esquinas salían blancas**, no transparentes.
+En iOS no se notaba —redondea por encima—, pero el de 512 es el «maskable» de
+Android, que lo recorta con la forma de cada móvil: donde esa forma fuera más
+cuadrada que nuestro redondeo, asomaban medialunas blancas.
+
+Ahora los tres salen a sangre, sin redondear: redondea el sistema. Y como el
+fichero existía y pesaba lo suyo, ninguna prueba lo veía. `t-pwa.mjs` mira
+ahora **el píxel de las cuatro esquinas** de cada icono.
+
+El dibujo vive en `icono/generar.mjs`, dentro del repositorio. El anterior se
+hizo en un fichero temporal y se perdió: para cambiar una línea había que
+redibujarlo entero.
