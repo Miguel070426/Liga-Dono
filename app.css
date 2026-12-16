@@ -267,6 +267,35 @@
      dentro, no pelearse con el apilado. */
   .gate-pie{ margin-top:18px; padding-top:14px; text-align:center; font-size:11px;
     color:rgba(169,194,179,0.6); border-top:1px solid rgba(244,241,230,0.07); }
+/* ---------- PONLO EN TU PANTALLA DE INICIO ---------- */
+/* Una barra abajo, por encima de todo menos de la pantalla de acceso: con el
+   acceso puesto todavía no eres de la liga y lo que toca es entrar, no
+   instalar. Se va para siempre si dices que ahora no. */
+.instalar{
+  position:fixed; left:0; right:0; bottom:0; z-index:90;
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background:var(--panel); border-top:1px solid var(--gold-dim);
+  box-shadow:0 -10px 30px rgba(0,0,0,0.45);
+}
+.instalar.hidden{ display:none !important; }
+.ins-txt{ flex:1 1 220px; min-width:0; font-size:12px; line-height:1.5; color:var(--chalk); }
+.ins-txt strong{ color:var(--gold); }
+.ins-pasos{ display:block; color:var(--chalk-dim); margin-top:3px; }
+.ins-pasos strong{ color:var(--chalk); }
+.ins-ico{ color:var(--gold); }
+/* El «¿no te aparece?»: es la salida del callejón de abrirlo dentro de
+   WhatsApp, que es lo que le iba a pasar a casi todos. */
+.ins-nota{ display:block; margin-top:4px; color:rgba(169,194,179,0.65); }
+.ins-botones{ display:flex; gap:8px; flex:0 0 auto; margin-left:auto; }
+.ins-si, .ins-no{
+  font-family:inherit; font-size:12px; border-radius:999px; cursor:pointer;
+  padding:8px 14px; min-height:40px;
+}
+.ins-si{ background:var(--gold); border:none; color:#1a1205; font-weight:700; }
+.ins-no{ background:transparent; border:1px solid rgba(244,241,230,0.2); color:var(--chalk-dim); }
+.ins-no:hover{ color:var(--chalk); }
+
 /* La versión y el botón de recargar. En modo aplicación no hay barra de
    navegador, así que esta es la única forma de traerse la versión nueva. */
 .foot-ver{ color:rgba(244,241,230,0.35); }
@@ -325,7 +354,11 @@
     background:rgba(10,23,18,0.55); border:1px solid rgba(232,184,75,0.2);
   }
   .next-strip .vs{ font-size:12px; color:var(--gold-dim); letter-spacing:2px; text-transform:uppercase; }
-  .next-strip .rival{ font-size:19px; color:var(--chalk); text-transform:uppercase; }
+  /* Sin mayúsculas. Era lo único que seguía gritando en toda la pantalla, y
+     el 9/12 lo di por arreglado tocando `.bs-name`, que es otro sitio: la
+     nota de Miguel apuntaba ahí y el que grita es este. Lo delató una captura
+     —«DESCANSAS ESTA JORNADA»— una semana después de darlo por hecho. */
+  .next-strip .rival{ font-size:19px; color:var(--chalk); }
   .next-strip .rival small{ display:block; font-size:11px; color:var(--chalk-dim); text-transform:none; letter-spacing:0; }
   .next-strip .cta{ margin-left:auto; display:flex; align-items:center; gap:10px; }
   @media (max-width:700px){ .next-strip .cta{ margin-left:0; } }

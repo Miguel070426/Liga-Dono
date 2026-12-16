@@ -2717,3 +2717,42 @@ Comprobado ejecutando SQL con la identidad de un jugador y de la organización:
 donde se hizo esto bloquea `*.supabase.co`, así que no se pudo probar contra la
 API real. Se sabrá en la primera alta de verdad, una vez desactivada la
 confirmación por email.
+
+## Que el juego explique cómo instalarse (16/12)
+
+Miguel mandó el enlace al grupo y se topó con lo que no habíamos previsto: no
+sabe qué móvil tiene cada uno, los pasos no son los mismos en iPhone que en
+Android, y **si tocas el enlace desde WhatsApp se abre dentro de WhatsApp**,
+donde la opción de instalar no existe. Eso le iba a pasar a los cinco y le
+convertía a él en el servicio técnico.
+
+Ahora lo explica el propio juego, con los pasos del móvil que lo está
+abriendo. Tres reglas para que no moleste: no sale si ya está instalado, no
+sale en ordenador, y si dices «ahora no» no vuelve.
+
+**De detectar navegadores metidos dentro de otras apps no me fío** —WhatsApp
+en iPhone se presenta casi igual que Safari—, así que no se adivina: se dan
+los pasos **y** se avisa de que si esa opción no aparece es que está abierto
+dentro de otra aplicación. Cubre los dos casos sin acertar ninguno a ciegas,
+que es mejor que una detección que falla la mitad de las veces.
+
+### Y una captura que delató un arreglo que no lo era
+
+La foto se hizo para mirar la barra de instalar, y lo que saltó a la vista fue
+otra cosa: **«DESCANSAS ESTA JORNADA» seguía en mayúsculas**, el punto 6 de la
+lista de Miguel, que yo había dado por hecho el 9/12.
+
+La nota decía «`.bs-name` en app.css». Toqué `.bs-name`, que efectivamente
+existe y efectivamente tenía mayúsculas... pero el titular que gritaba es
+`.next-strip .rival`. Las diecisiete baterías pasaron —ninguna mira
+mayúsculas— y el cartel siguió una semana ahí.
+
+**La lección:** una nota puede señalar el sitio equivocado, y entonces
+arreglar lo que la nota dice no arregla lo que la nota quería. Cuando lo que
+se corrige es algo que **se ve**, hay que verlo; pasar las pruebas no es
+verlo. Es la tercera vez esta semana que el fallo lo caza una captura y no una
+batería, y las tres veces era algo visual.
+
+De paso cayeron los últimos «Liga Fantasy» de la cabecera y el pie, que es
+como se llamaba esto antes de ser Liga Dono.
+

@@ -1,5 +1,5 @@
 // ============================================================
-// Liga Fantasy · juego
+// Liga Dono · juego
 // ============================================================
 // No sabe que Supabase existe: todo pasa por DB, que se puede sustituir por
 // una capa falsa en las pruebas (window.__LIGA_FAKE_DB__).
@@ -663,6 +663,8 @@ function renderHeader(){
   hc.innerHTML = S.me ? ESC.escudoDe(S.me, { clase:'esc-mini' }) : '⚽';
 
   pintarPie();
+  // Solo con la sesión puesta: con el acceso delante lo que toca es entrar.
+  pintarInstalar();
 
   const b = $('globalBanner');
   const e = S.jEstado || {};
@@ -690,6 +692,103 @@ function renderHeader(){
   const ir = $('irAlinear');
   if(ir) ir.addEventListener('click', () => switchView('plantilla'));
   pintarClubesFuera();
+}
+
+/* ============================================================
+   «PONLO EN TU PANTALLA DE INICIO»
+   ============================================================
+   Miguel mandó el enlace al grupo y se encontró con lo de siempre: él no sabe
+   qué móvil tiene cada uno, los pasos no son los mismos en iPhone que en
+   Android, y **si tocas el enlace desde WhatsApp se abre dentro de WhatsApp**,
+   donde no existe la opción de instalar. Eso le iba a pasar a los cinco y le
+   convertía a él en el servicio técnico.
+
+   Así que lo explica el propio juego, con los pasos del móvil que lo está
+   abriendo. Tres reglas para que no sea una molestia:
+
+   - **No sale si ya está instalado.** Se mira si abre en modo aplicación.
+   - **No sale en ordenador.** Ahí no hay pantalla de inicio que valga.
+   - **Si dices que no, no vuelve a salir.** Guardado en el propio móvil.
+
+   De la detección de navegadores dentro de otras apps no me fío: WhatsApp en
+   iPhone se presenta casi igual que Safari. Por eso en iPhone no se adivina:
+   se dan los pasos **y** se avisa de que si no aparece esa opción es que está
+   abierto dentro de otra aplicación. Vale para los dos casos sin acertar
+   ninguno a ciegas.                                                        */
+const INSTALAR_DICHO_QUE_NO = 'liga-dono-instalar-no';
+
+function yaEstaInstalado(){
+  return window.matchMedia?.('(display-mode: standalone)').matches
+      || navigator.standalone === true;
+}
+function dijoQueNo(){
+  // En navegación privada esto revienta, y entonces se trata como un «no lo
+  // ha dicho»: enseñar la barra de más es mejor que fallar al arrancar.
+  try { return localStorage.getItem(INSTALAR_DICHO_QUE_NO) === '1'; }
+  catch(e){ return false; }
+}
+function apuntarQueNo(){
+  try { localStorage.setItem(INSTALAR_DICHO_QUE_NO, '1'); } catch(e){}
+}
+
+let instalarPrompt = null;   // lo que ofrece Android para instalar de un toque
+addEventListener('beforeinstallprompt', ev => {
+  ev.preventDefault();
+  instalarPrompt = ev;
+  pintarInstalar();
+});
+addEventListener('appinstalled', () => {
+  instalarPrompt = null;
+  $('instalarBarra')?.classList.add('hidden');
+});
+
+function pintarInstalar(){
+  const caja = $('instalarBarra');
+  if(!caja) return;
+  const ua = navigator.userAgent || '';
+  const esIOS = /iphone|ipad|ipod/i.test(ua)
+             || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);   // iPad moderno
+  const esAndroid = /android/i.test(ua);
+
+  if(yaEstaInstalado() || dijoQueNo() || (!esIOS && !esAndroid)){
+    caja.classList.add('hidden');
+    return;
+  }
+
+  let pasos;
+  if(esIOS){
+    pasos = `Dale a <strong>Compartir</strong> <span class="ins-ico">↑</span> y baja hasta
+      <strong>«Añadir a pantalla de inicio»</strong>.
+      <span class="ins-nota">¿No te aparece? Entonces lo has abierto dentro de otra app
+      (WhatsApp, Instagram…). Ábrelo en Safari y vuelve a probar.</span>`;
+  }else if(instalarPrompt){
+    pasos = `Un toque y lo tienes con su icono, sin barra de navegador.`;
+  }else{
+    pasos = `Abre el menú <strong>⋮</strong> de arriba a la derecha y elige
+      <strong>«Instalar aplicación»</strong>.
+      <span class="ins-nota">¿No te aparece? Entonces lo has abierto dentro de otra app
+      (WhatsApp, Instagram…). Ábrelo en Chrome y vuelve a probar.</span>`;
+  }
+
+  caja.innerHTML = `<div class="ins-txt"><strong>Ponlo en tu pantalla de inicio</strong>
+      <span class="ins-pasos">${pasos}</span></div>
+    <div class="ins-botones">
+      ${instalarPrompt ? '<button type="button" class="ins-si" id="insInstalar">Instalar</button>' : ''}
+      <button type="button" class="ins-no" id="insNo">Ahora no</button>
+    </div>`;
+  caja.classList.remove('hidden');
+
+  $('insNo').addEventListener('click', () => {
+    apuntarQueNo();
+    caja.classList.add('hidden');
+  });
+  const si = $('insInstalar');
+  if(si) si.addEventListener('click', async () => {
+    const p = instalarPrompt;
+    instalarPrompt = null;
+    caja.classList.add('hidden');
+    try { await p.prompt(); } catch(e){}
+  });
 }
 
 /* El pie: qué versión llevas puesta y cómo traerte la nueva.

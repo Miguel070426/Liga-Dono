@@ -86,7 +86,7 @@ catorce baterías. Probado.
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — dieciséis baterías con Playwright contra una base falsa.
+- `pruebas/` — diecisiete baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 
@@ -273,10 +273,15 @@ desde el panel; nadie los calcula solo.
    del histórico de los clubes no se guarda nada. El número de la categoría
    elegida sale resaltado. Lo vigila `pruebas/t-buscador.mjs`.
 
-6. ~~**Quitar las mayúsculas del titular del hero.**~~ **Hecho el 9/12**, junto
-   con las de los nombres de las ocho categorías, que además eran la causa de
-   que «Puntos por equipo» y «Minutos jugados» se cortaran: en mayúsculas y
-   con letra espaciada pedían 154 px y tenían 133.
+6. ~~**Quitar las mayúsculas del titular del hero.**~~ **Hecho de verdad el
+   16/12.** El 9/12 lo di por hecho y **no lo estaba**: la nota apuntaba a
+   `.bs-name` y el que gritaba era `.next-strip .rival`. Toqué el selector de
+   la nota, las baterías pasaron —ninguna mira mayúsculas— y «DESCANSAS ESTA
+   JORNADA» siguió una semana más ahí. Lo delató una captura hecha para otra
+   cosa. **Lección: una nota puede señalar el sitio equivocado; cuando se
+   arregla algo que se ve, hay que verlo.** Lo de las ocho categorías sí
+   estaba bien y era además la causa de que «Puntos por equipo» y «Minutos
+   jugados» se cortaran.
 7. Pendientes suyos en Supabase: borrar las dos cuentas de prueba sueltas
    (`uprueba@` y `zz-prueba-longitud@`) y activar la protección de contraseñas
    filtradas (*Authentication → Sign In / Providers*, no *Database → Policies*).
