@@ -920,40 +920,179 @@ function vistaDelCruce(fr){
   };
 }
 
+/* ============================================================
+   EL ENFRENTAMIENTO POR CATEGORÍAS
+   ============================================================
+   Una fila por categoría: tu cifra, el nombre, la suya, y debajo una barra
+   que las dos comparten. La barra había estado y se quitó el 9/12 con el
+   argumento de Pascual: ganar 18-17 vale lo mismo que ganar 18-0, así que
+   daba peso a una diferencia que no cuenta. Vuelve ahora **con ese
+   argumento intacto**: el punto lo sigue adjudicando la cuenta y nunca el
+   ancho, y por eso el check es lo único que dice quién ganó. Lo que la barra
+   añade es lo otro que preguntaba Miguel —si fue ajustado o una paliza—,
+   que con dos números sueltos no se ve: 865-854 y 14-7 se leían igual.
+
+   Cuidado con el orden de los lados: tú siempre a la izquierda, juegues en
+   casa o fuera, y **nunca cambia según quién vaya ganando**. Quién es local
+   lo dice la etiqueta «casa», que en el playoff decide los empates.         */
+
+// El valor de una categoría SIN convertirlo a cero por las bravas. null, una
+// cadena vacía o cualquier cosa no finita significan «no lo sé», que no es
+// lo mismo que un cero: el cero es un dato y se enseña como tal.
+function valorCat(fr, campo){
+  const x = fr[campo];
+  if(x === null || x === undefined || x === '') return null;
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+}
+
 function catsFrom(fr, v){
   const vv = v || vistaDelCruce(fr);
   return CATS.map(c => {
-    const va = fr[vv.kIzq(c)] || 0, vb = fr[vv.kDer(c)] || 0;
-    return { ...c, va, vb, winner: va > vb ? 'a' : (vb > va ? 'b' : 'tie') };
+    const va = valorCat(fr, vv.kIzq(c)), vb = valorCat(fr, vv.kDer(c));
+    // La misma cuenta de siempre. Si falta un lado no se adjudica nada: dar
+    // la categoría por perdida porque un dato no ha llegado sería inventarse
+    // un resultado.
+    const winner = (va === null || vb === null) ? null
+      : (va > vb ? 'a' : (vb > va ? 'b' : 'tie'));
+    return { ...c, va, vb, winner };
   });
 }
-function sideHtml(id, winner, esLocal){
+
+/* El ancho del trozo izquierdo, en tanto por ciento y con todos sus
+   decimales: aquí no se redondea nada, que lo pinte el navegador. Devuelve
+   null cuando no hay dos cantidades que repartir, y entonces la fila enseña
+   la pista vacía en vez de inventarse un reparto. */
+function anchoIzq(va, vb){
+  if(va === null || vb === null) return null;
+  if(va < 0 || vb < 0) return null;          // negativos: cifras sí, barra no
+  const total = va + vb;
+  if(!(total > 0)) return null;              // 0-0 de verdad: pista sin relleno
+  return (100 * va / total) + '%';
+}
+
+const TIC_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" '
+  + 'focusable="false"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" '
+  + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function dueloLadoHtml(id, lado, esLocal){
   const m = mgr(id);
-  return `<div class="bs-side${winner ? ' winner' : ''}">
+  const duenyo = String(m.owner_name || '').trim();
+  return `<div class="duelo-lado duelo-${lado}">
     ${ESC.escudoDe(m, { clase:'esc-sm' })}
-    <div class="bs-name">${esc(m.club_name)}${
-      esLocal ? ' <span class="bs-casa" title="Juega en casa">casa</span>' : ''}</div>
-    <div class="bs-owner">${esc(m.owner_name || '—')}</div>
+    <p class="duelo-club">${esc(m.club_name)}${
+      esLocal ? ' <span class="duelo-casa" title="Juega en casa">casa</span>' : ''}</p>
+    ${duenyo ? `<p class="duelo-duenyo">${esc(duenyo)}</p>` : ''}
   </div>`;
 }
-function bigScoreHtml(fr){
-  const live = fr.has_data;
-  const v = vistaDelCruce(fr);
-  const aWin = live && v.subIzq > v.subDer, bWin = live && v.subDer > v.subIzq;
-  const nums = live
-    ? `<span class="${aWin?'hi':(bWin?'lo':'eq')}">${v.subIzq}</span><span class="sep">–</span>`
-      + `<span class="${bWin?'hi':(aWin?'lo':'eq')}">${v.subDer}</span>`
-    : `<span class="lo">–</span><span class="sep">·</span><span class="lo">–</span>`;
-  return `<div class="bigscore">
-    ${sideHtml(v.izqId, aWin, !v.voltear)}
-    <div class="bs-mid">
-      <div class="bs-nums">${nums}</div>
-      <div class="bs-caption">Subpuntos · Jornada ${fr.jornada}</div>
-      <div class="bs-pts">${live ? `${v.ptsIzq} — ${v.ptsDer} puntos de liga` : 'Pendiente de disputarse'}</div>
+
+// Cómo se reparten los puntos de liga, dicho en cristiano. Sale solo si
+// consta: con la jornada sin datos no hay reparto que contar.
+function repartoLigaHtml(v, izq, der){
+  const a = v.ptsIzq, b = v.ptsDer;
+  if(!Number.isFinite(Number(a)) || !Number.isFinite(Number(b))) return '';
+  const na = Number(a), nb = Number(b);
+  if(na === nb) return `${na} ${na === 1 ? 'punto' : 'puntos'} de liga para cada equipo`;
+  const gana = na > nb ? izq : der, n = Math.max(na, nb);
+  return `${n} ${n === 1 ? 'punto' : 'puntos'} de liga para ${gana.club_name}`;
+}
+
+function dueloFilaHtml(c, fr, v, izq, der, live){
+  const ancho = live ? anchoIzq(c.va, c.vb) : null;
+  const cifra = x => x === null ? '—' : String(x);
+  const ganaA = live && c.winner === 'a', ganaB = live && c.winner === 'b';
+  const empate = live && c.winner === 'tie';
+  const clase = 'duelo-fila ' + (ganaA ? 'gana-izq' : ganaB ? 'gana-der'
+    : empate ? 'empate' : 'sin-punto');
+
+  // Lo que oye quien no ve la pantalla: la categoría, los dos equipos con su
+  // cifra y a quién va el punto. Una sola vez — todo lo de al lado va con
+  // aria-hidden porque dice exactamente esto mismo.
+  const dicho = [
+    esc(c.label) + '.',
+    `${esc(izq.club_name)}, ${c.va === null ? 'dato pendiente' : c.va}.`,
+    `${esc(der.club_name)}, ${c.vb === null ? 'dato pendiente' : c.vb}.`,
+    !live ? 'Todavía sin datos.'
+      : ganaA ? `Punto para ${esc(izq.club_name)}.`
+      : ganaB ? `Punto para ${esc(der.club_name)}.`
+      : empate ? 'Empate: un punto para cada equipo.'
+      : 'Falta un dato: sin punto adjudicado.'
+  ].join(' ');
+
+  const dentro = `<span class="duelo-dicho">${dicho}</span>
+    <span class="duelo-top" aria-hidden="true">
+      <span class="duelo-g g-izq"><span class="duelo-num">${cifra(c.va)}</span><span
+        class="duelo-hueco">${ganaA ? TIC_SVG : ''}</span></span>
+      <span class="duelo-cat">${esc(c.label)}</span>
+      <span class="duelo-g g-der"><span class="duelo-hueco">${ganaB ? TIC_SVG : ''}</span><span
+        class="duelo-num">${cifra(c.vb)}</span></span>
+    </span>
+    <span class="duelo-barra${ancho === null ? '' : ' con-valores'}"${
+      ancho === null ? '' : ` style="--ancho-izq:${ancho}"`} aria-hidden="true"><span></span><span></span></span>`;
+
+  // Sin datos no hay nada que abrir, así que la fila no se puede pulsar: una
+  // fila que solo informa no debe parecer un botón.
+  if(!live) return `<li class="${clase}"><div class="duelo-sum">${dentro}</div></li>`;
+  return `<li class="${clase}"><details class="duelo-det">
+    <summary class="duelo-sum">${dentro}</summary>
+    <div class="apo">
+      ${ladoAportantesHtml(fr, v.izqId, c.key)}
+      ${ladoAportantesHtml(fr, v.derId, c.key)}
     </div>
-    ${sideHtml(v.derId, bWin, v.voltear)}
-  </div>`;
+  </details></li>`;
 }
+
+function dueloHtml(fr){
+  const live = !!fr.has_data;
+  const v = vistaDelCruce(fr);
+  const izq = mgr(v.izqId), der = mgr(v.derId);
+  /* Arriba va en qué estado está el resultado, no «Jornada N»: el selector
+     está justo encima diciéndolo, y con el aviso de arriba y la chapa de la
+     cabecera salían CUATRO «Jornada 1» en la misma pantalla. Lo que el
+     selector no dice es esto, y no es un adorno: `played` solo es verdadero
+     cuando la jornada ha terminado entera, y hasta entonces los números se
+     mueven. Quien mira el sábado por la noche tiene que saberlo. */
+  const estado = !live ? 'Pendiente de disputarse'
+    : (fr.played ? 'Resultado definitivo' : 'Resultado provisional');
+  const marcador = live
+    ? `<span>${v.subIzq}</span><span class="duelo-guion">–</span><span>${v.subDer}</span>`
+    : `<span>–</span><span class="duelo-guion">·</span><span>–</span>`;
+  const reparto = live ? repartoLigaHtml(v, izq, der) : '';
+  const dicho = live
+    ? `Resultado por categorías: ${esc(izq.club_name)}, ${v.subIzq}. ${esc(der.club_name)}, ${v.subDer}.`
+    : 'Cruce pendiente de disputarse.';
+
+  return `<section class="duelo">
+    <header class="duelo-cab">
+      <p class="duelo-jornada">${estado}</p>
+      <div class="duelo-marco">
+        ${dueloLadoHtml(v.izqId, 'izq', !v.voltear)}
+        <p class="duelo-marcador"><span class="duelo-dicho">${dicho}</span><span
+          aria-hidden="true">${marcador}</span></p>
+        ${dueloLadoHtml(v.derId, 'der', v.voltear)}
+      </div>
+      ${reparto ? `<p class="duelo-reparto">${esc(reparto)}</p>` : ''}
+    </header>
+    <ul class="duelo-lista">${
+      catsFrom(fr, v).map(c => dueloFilaHtml(c, fr, v, izq, der, live)).join('')}</ul>
+  </section>`;
+}
+
+/* La raya que separa los dos trozos de la barra solo se pone si los dos se
+   ven. Con 865-854 cae casi en el centro y hace falta; con 7-0 no hay nada
+   que separar, y con 13-1 taparía justo el trozo pequeño, que es el que hay
+   que poder ver. La regla son dos píxeles por lado, y eso solo se sabe
+   midiendo: el mismo cruce mide distinto en un móvil que en un portátil. */
+function wireDuelo(raiz){
+  (raiz || document).querySelectorAll('.duelo-barra.con-valores').forEach(b => {
+    const ancho = b.getBoundingClientRect().width;
+    const pct = parseFloat(b.style.getPropertyValue('--ancho-izq'));
+    if(!(ancho > 0) || !Number.isFinite(pct)) return;
+    const trozo = ancho * pct / 100;
+    b.classList.toggle('con-raya', trozo > 2 && (ancho - trozo) > 2);
+  });
+}
+
 /* ============================================================
    DE QUÉ JUGADOR SALE CADA CATEGORÍA
    ============================================================
@@ -1051,55 +1190,6 @@ function ladoAportantesHtml(fr, managerId, key){
     </div>`).join('')}</div>`;
 }
 
-function catboxHtml(fr){
-  const live = fr.has_data;
-  const v = vistaDelCruce(fr);
-  const ia = initials(mgr(v.izqId).club_name), ib = initials(mgr(v.derId).club_name);
-  const rows = catsFrom(fr, v).map(c => {
-    const clsA = !live ? '' : (c.winner === 'a' ? 'wa' : (c.winner === 'tie' ? 't' : ''));
-    const clsB = !live ? '' : (c.winner === 'b' ? 'wb' : (c.winner === 'tie' ? 't' : ''));
-    let badge = '<span class="cat-pt">— · —</span>';
-    if(live){
-      if(c.winner === 'a')      badge = `<span class="cat-pt a">+1 ${esc(ia)}</span>`;
-      else if(c.winner === 'b') badge = `<span class="cat-pt b">+1 ${esc(ib)}</span>`;
-      else                      badge = `<span class="cat-pt t">+1 / +1</span>`;
-    }
-    // Sin la barra proporcional. La quitó el informe de Pascual con el mejor
-    // argumento posible: en este juego **ganar 18-17 vale exactamente lo
-    // mismo que ganar 18-0**, así que la barra daba protagonismo a una
-    // diferencia que no cuenta para nada. Lo que importa es quién se lleva la
-    // categoría, y eso lo dice la chapita.
-    const dentro = flecha => `
-      <div class="cat-val ${clsA}">${c.va}</div>
-      <div class="cat-core">
-        <div class="cat-head"><span class="cat-name"><span class="ic">${c.icon}</span>${esc(c.label)}</span>${badge}${
-          flecha ? '<span class="cat-abrir" aria-hidden="true">▾</span>' : ''}</div>
-      </div>
-      <div class="cat-val ${clsB}">${c.vb}</div>`;
-    if(!live) return `<div class="cat">${dentro(false)}</div>`;
-    return `<details class="cat-det">
-      <summary class="cat" title="Ver de qué jugadores sale">${dentro(true)}</summary>
-      <div class="apo">
-        ${ladoAportantesHtml(fr, v.izqId, c.key)}
-        ${ladoAportantesHtml(fr, v.derId, c.key)}
-      </div>
-    </details>`;
-  }).join('');
-  const verdict = !live
-    ? 'Aún sin datos cargados: cada categoría repartirá 1 subpunto.'
-    : (v.subIzq > v.subDer ? esc(mgr(v.izqId).club_name) + ' gana el cruce'
-      : (v.subDer > v.subIzq ? esc(mgr(v.derId).club_name) + ' gana el cruce'
-      : 'Empate a subpuntos: 1 punto para cada uno'));
-  return `<div class="catbox">
-    <div class="catbox-title">De dónde salen los subpuntos · 8 categorías</div>
-    ${rows}
-    <div class="cat-legend">
-      <span><span class="sw sa"></span>${esc(mgr(v.izqId).club_name)}</span>
-      <span style="color:var(--gold-dim);text-align:center;">${verdict}</span>
-      <span><span class="sw sb"></span>${esc(mgr(v.derId).club_name)}</span>
-    </div>
-  </div>`;
-}
 /* ============================================================
    TRES COSAS QUE SE DECÍAN IGUAL
    ============================================================
@@ -2350,9 +2440,10 @@ async function renderJornada(){
   if(mine){
     feat.innerHTML = `<div class="match-featured" id="featMatch">
       <div class="match-flag">Tu cruce</div>
-      ${bigScoreHtml(mine)}${catboxHtml(mine)}
+      ${dueloHtml(mine)}
       <div class="lineups-toggle"><button class="lineupsBtn">Ver las dos alineaciones</button></div>
       <div class="lineupsHolder"></div></div>`;
+    wireDuelo(feat);
     wireLineups($('featMatch'), mine, d.lineups);
   }
   $('restTitle').textContent = mine ? 'Resto de la jornada' : 'Cruces de la jornada';
@@ -2375,9 +2466,10 @@ async function renderJornada(){
       const body = card.querySelector('.mini-body');
       if(card.classList.contains('open')){ card.classList.remove('open'); body.innerHTML = ''; }
       else{
-        body.innerHTML = bigScoreHtml(fr) + catboxHtml(fr)
+        body.innerHTML = dueloHtml(fr)
           + '<div class="lineups-toggle"><button class="lineupsBtn">Ver las dos alineaciones</button></div><div class="lineupsHolder"></div>';
         card.classList.add('open');
+        wireDuelo(body);
         wireLineups(card, fr, d.lineups);
       }
     });

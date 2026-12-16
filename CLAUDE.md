@@ -85,8 +85,13 @@ catorce baterías. Probado.
 ## Dónde está cada cosa
 
 - `app.js` — el juego entero (pantallas, panel de dirección, playoffs).
+  El enfrentamiento por categorías vive en `dueloHtml` y lo vigila
+  `pruebas/t-duelo.mjs`. **La barra proporcional NO reparte el punto**: eso
+  lo hace la cuenta y lo dice el check, porque ganar 18-17 vale lo mismo que
+  ganar 18-0. La prueba que lo sostiene es que los checks sumen exactamente
+  el marcador de `fixture_results`.
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — diecisiete baterías con Playwright contra una base falsa.
+- `pruebas/` — dieciocho baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 

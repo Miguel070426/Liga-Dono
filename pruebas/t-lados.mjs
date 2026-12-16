@@ -46,31 +46,31 @@ const esperado = await p.evaluate(() => {
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="jornada"]');
-await p.waitForSelector('.bigscore');
+await p.waitForSelector('.duelo-fila');
 await p.waitForTimeout(600);
 
 const v = await p.evaluate(() => {
-  const lados = [...document.querySelectorAll('.bigscore .bs-side')];
-  const nums = [...document.querySelectorAll('.bs-nums span')]
+  const lados = [...document.querySelectorAll('.duelo-marco .duelo-lado')];
+  const nums = [...document.querySelectorAll('.duelo-marcador span span')]
     .map(n => n.textContent.trim()).filter(t => /^\d+$/.test(t));
-  const fila = [...document.querySelectorAll('.cat')].find(
-    f => /Goles/.test(f.querySelector('.cat-name')?.textContent || ''));
-  const minutos = [...document.querySelectorAll('.cat')].find(
-    f => /Minutos/.test(f.querySelector('.cat-name')?.textContent || ''));
-  const vals = n => [...n.querySelectorAll('.cat-val')].map(x => x.textContent.trim());
+  const fila = [...document.querySelectorAll('.duelo-fila')].find(
+    f => /Goles/.test(f.querySelector('.duelo-cat')?.textContent || ''));
+  const minutos = [...document.querySelectorAll('.duelo-fila')].find(
+    f => /Minutos/.test(f.querySelector('.duelo-cat')?.textContent || ''));
+  const vals = n => [...n.querySelectorAll('.duelo-num')].map(x => x.textContent.trim());
   return {
-    izq: lados[0]?.querySelector('.bs-name')?.textContent.replace(/\s+/g, ' ').trim() || '',
-    der: lados[1]?.querySelector('.bs-name')?.textContent.replace(/\s+/g, ' ').trim() || '',
-    casaEnIzq: !!lados[0]?.querySelector('.bs-casa'),
-    casaEnDer: !!lados[1]?.querySelector('.bs-casa'),
+    izq: lados[0]?.querySelector('.duelo-club')?.textContent.replace(/\s+/g, ' ').trim() || '',
+    der: lados[1]?.querySelector('.duelo-club')?.textContent.replace(/\s+/g, ' ').trim() || '',
+    casaEnIzq: !!lados[0]?.querySelector('.duelo-casa'),
+    casaEnDer: !!lados[1]?.querySelector('.duelo-casa'),
     nums,
-    pts: document.querySelector('.bs-pts')?.textContent.trim() || '',
+    pts: document.querySelector('.duelo-reparto')?.textContent.trim() || '',
     goles: fila ? vals(fila) : [],
     minutos: minutos ? vals(minutos) : [],
-    // Hijos directos: los de dentro llevan el cuadradito de color y
-    // desplazarían los índices.
-    leyenda: [...(document.querySelector('.cat-legend')?.children || [])]
-      .map(n => n.textContent.replace(/\s+/g, ' ').trim())
+    // El check del subpunto también se voltea: si el marcador va volteado y
+    // el check no, el punto parecería del otro.
+    ticGoles: fila ? [!!fila.querySelector('.g-izq svg'), !!fila.querySelector('.g-der svg')] : [],
+    ticMin: minutos ? [!!minutos.querySelector('.g-izq svg'), !!minutos.querySelector('.g-der svg')] : []
   };
 });
 
@@ -89,15 +89,17 @@ check('el local va marcado, y es el rival',
 check('los subpuntos se voltean con los nombres',
   v.nums.join('-') === '5-3', v.nums.join('-'));
 check('y los puntos de liga también',
-  v.pts.startsWith('3 — 0'), '«' + v.pts + '»');
+  /3 puntos de liga para /.test(v.pts) && v.pts.includes(esperado.yo), '«' + v.pts + '»');
 check('la categoría que pierdes sale a tu lado con TU número',
   v.goles[0] === '1' && v.goles[1] === '3', v.goles.join(' / '));
 check('y la que ganas, igual',
   v.minutos[0] === '900' && v.minutos[1] === '500', v.minutos.join(' / '));
-check('la leyenda pone tu club a la izquierda',
-  (v.leyenda[0] || '').includes(esperado.yo), '«' + v.leyenda[0] + '»');
-check('y el veredicto dice que ganas tú',
-  (v.leyenda[1] || '').includes(esperado.yo), '«' + v.leyenda[1] + '»');
+// El check es lo que dice de quién es el punto, y tiene que voltearse con
+// todo lo demás: en tu lado cuando ganas tú, en el suyo cuando gana él.
+check('el check de la que pierdes sale en el lado del rival',
+  v.ticGoles[0] === false && v.ticGoles[1] === true, v.ticGoles.join(' / '));
+check('y el de la que ganas, en el tuyo',
+  v.ticMin[0] === true && v.ticMin[1] === false, v.ticMin.join(' / '));
 
 // ── Y LAS ALINEACIONES EN EL MISMO ORDEN ──────────────────────────────────
 // Si el marcador va volteado y las alineaciones no, acabas leyendo el once

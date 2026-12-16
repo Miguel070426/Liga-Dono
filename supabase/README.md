@@ -2794,3 +2794,102 @@ ahora **el píxel de las cuatro esquinas** de cada icono.
 El dibujo vive en `icono/generar.mjs`, dentro del repositorio. El anterior se
 hizo en un fichero temporal y se perdió: para cambiar una línea había que
 redibujarlo entero.
+
+## El enfrentamiento por categorías, rehecho (16/12)
+
+La pantalla a la que va la gente el lunes tenía que contestar tres preguntas
+sin abrir nada: si he ganado, en qué categorías sumo, y **si fue ajustado o
+una paliza**. Las dos primeras ya las contestaba. La tercera, no: 865-854 y
+14-7 se leían exactamente igual, dos números sueltos y una chapita.
+
+Ahora cada categoría es una fila de dos líneas —cifra, nombre centrado, cifra;
+debajo una barra que las dos comparten— y el subpunto lo dice un check al lado
+del número que gana, no una etiqueta «+1 RP».
+
+### La barra vuelve, y el argumento que la quitó sigue en pie
+
+Se quitó el 9/12 con el mejor argumento posible, de Pascual: **ganar 18-17
+vale exactamente lo mismo que ganar 18-0**, así que la barra daba
+protagonismo a una diferencia que no cuenta para nada.
+
+Eso sigue siendo verdad y por eso la barra **no reparte el punto**. El punto
+lo adjudica la cuenta y lo dice el check; el ancho solo cuenta cómo de
+apretado fue. Son dos preguntas distintas y ahora cada una tiene su respuesta
+en la fila. La prueba que lo vigila está en `t-duelo.mjs` y es la más
+importante de la batería: **los checks tienen que sumar exactamente el
+marcador oficial**, que sale de `fixture_results`. Si algún día el ancho
+redondeado decidiera el ganador, un 50,32 % se llevaría el punto al lado
+equivocado y no se vería hasta la jornada 6.
+
+El ancho es `100 × izquierda / (izquierda + derecha)` sin redondear: que lo
+pinte el navegador. Sin tope, sin mínimo visual para el perdedor y sin eje
+central — un 0-7 tiene que verse como un 0-7.
+
+### Un dato que falta no es un cero
+
+`catsFrom` hacía `fr[campo] || 0`, que convierte `null` en cero sin
+preguntar. Ahora `valorCat` distingue las dos cosas: un cero es un dato y se
+enseña, y un dato que no ha llegado sale como «—», deja la pista vacía y **no
+adjudica la categoría a nadie**. Dar una categoría por perdida porque un
+número no ha llegado sería inventarse un resultado. En la práctica la vista
+siempre devuelve números, así que esto es un cinturón, no un arreglo.
+
+### La raya de la barra se decide midiendo, no en el CSS
+
+Los dos trozos se separan con una raya de 2 px, pero solo si los dos se ven.
+Con 865-854 cae casi en el centro y hace falta; con 7-0 no hay nada que
+separar; y con 13-1 taparía justo el trozo pequeño, que es el que hay que
+poder ver. «Dos píxeles por lado» no se sabe en el CSS: el mismo cruce mide
+distinto en un móvil que en un portátil. Lo pone `wireDuelo` después de
+pintar, midiendo la barra de verdad.
+
+### Consultas de contenedor, no de ventana
+
+El mismo bloque se pinta en la tarjeta ancha de «Tu cruce» y dentro del
+acordeón estrecho de los demás cruces. La ventana no distingue los dos casos
+y el contenedor sí, así que `.duelo` se mide a sí mismo. Lo de móvil es la
+base y lo de escritorio entra a partir de 480 px **de bloque**: si un
+navegador no entendiera `@container`, se queda con la versión estrecha, que
+es fea pero no rota.
+
+Por debajo de 310 px el nombre de la categoría se va a su propia línea y las
+cifras quedan enfrentadas debajo. Ahí hubo que separar las filas a mano: sin
+eso el nombre caía justo debajo de la barra de la fila anterior y parecía
+suyo. **Eso no lo cazó ninguna prueba, lo cazó mirar la captura a 320 px.**
+
+### Lo que se quitó, y por qué
+
+- Las chapitas «+1 RP» / «+1 RT»: lo dice el check.
+- Los emojis de las ocho categorías, la leyenda de abajo con los cuadraditos
+  y el veredicto, y el título «De dónde salen los subpuntos». Todo repetía
+  algo que ya estaba dicho más arriba.
+- El oro de «el que va ganando» en la cabecera: ahora cada equipo lleva el
+  color de su lado —verde a la izquierda, azul a la derecha— y quién ganó lo
+  dice el reparto de puntos de liga, escrito en cristiano.
+- **«Jornada N» dentro del bloque.** El selector está justo encima
+  diciéndolo; con el aviso y la chapa de la cabecera salían CUATRO «Jornada
+  1» en la misma pantalla. En su sitio va lo que el selector no dice: si el
+  resultado es definitivo o todavía se mueve, que sale de `played` y no de
+  `has_data`.
+
+### Lo que se conservó a propósito
+
+Tú siempre a la izquierda —y la etiqueta «casa», que en el playoff decide los
+empates—, el desplegable de cada categoría con los jugadores que la sumaron,
+el acceso a las dos alineaciones, el selector de jornada y los escudos con su
+alternativa cuando no hay ninguno guardado.
+
+### Contraste, medido
+
+Todo el texto pasa de sobra (8,2:1 el peor, el azul ganador) y las cuatro
+barras informativas pasan de 3:1 (3,25:1 la verde apagada). **La pista vacía
+se queda en 1,97:1** y se ha dejado así a conciencia: es el color que pedía el
+encargo y no lleva información sola — cuando la pista está vacía hay dos
+ceros o dos rayas en pantalla a 16:1, y la frase hablada lo dice entero.
+
+### Lo que queda abierto
+
+La fila ya no enseña que se pueda abrir. La flecha «▾» era parte de lo que se
+quitó y el formato de la fila está cerrado —cifra, nombre, cifra—, así que no
+he metido nada por mi cuenta. En ratón se nota al pasar por encima; en móvil,
+no. Si molesta, cabe un galón muy tenue a la izquierda del nombre.

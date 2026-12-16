@@ -9,9 +9,11 @@
 // habiendo marcado uno piensa que hay un error. Al abrir la categoría se ve
 // la cuenta entera, «1 gol × 2», sin ir al reglamento.
 //
-// Por eso esto salió a la vez que quitar la barra proporcional: dejar los
-// números solos sin poder abrirlos los habría hecho parecer todavía más
-// goles de verdad.
+// La barra proporcional que se quitó entonces volvió el 16/12, pero el
+// argumento que la quitó sigue en pie y lo vigila `t-duelo.mjs`: la barra
+// cuenta lo apretado que fue y **no reparte el punto**. Quien quiera saber
+// de dónde sale un número sigue teniendo que abrir la categoría, que es lo
+// que prueba esta batería.
 import pkg from '/opt/node22/lib/node_modules/playwright/index.js';
 const { chromium } = pkg;
 import { fichar } from './alta.mjs';
@@ -68,32 +70,29 @@ const esperado = await p.evaluate(() => {
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="jornada"]');
-await p.waitForSelector('.cat-det');
+await p.waitForSelector('.duelo-det');
 await p.waitForTimeout(500);
 
-// ── LA BARRA YA NO ESTÁ ───────────────────────────────────────────────────
-// Ganar 18-17 vale lo mismo que ganar 18-0: la barra daba peso a una
-// diferencia que no cuenta para nada.
-check('las barras proporcionales ya no están',
-  await p.evaluate(() => document.querySelectorAll('.cat-bar').length === 0));
-
-// ── LAS CHAPITAS, EN COLUMNA RECTA ────────────────────────────────────────
-// Con `space-between` y tres hijos —nombre, chapita y flecha— la chapita se
-// quedaba en medio y su sitio dependía de lo largo que fuera el nombre de la
-// categoría: salía cada una desplazada respecto a la de arriba. Lo vio
-// Miguel el 14/12.
-const chapas = await p.evaluate(() => {
-  const xs = [...document.querySelectorAll('.cat-pt')]
-    .map(n => Math.round(n.getBoundingClientRect().left));
-  return { xs, distintas: new Set(xs).size };
+// ── LA BARRA NO REPARTE EL PUNTO ──────────────────────────────────────────
+// Ganar 18-17 vale lo mismo que ganar 18-0. La barra dice cómo de apretado
+// fue; quién se lleva el punto lo dice el check, y sale de la cuenta.
+const barra = await p.evaluate(() => {
+  const f = [...document.querySelectorAll('.duelo-fila')].find(
+    x => /Goles/.test(x.querySelector('.duelo-cat')?.textContent || ''));
+  const b2 = f.querySelector('.duelo-barra');
+  return { hay: !!b2,
+           ancho: b2.firstElementChild.getBoundingClientRect().width
+                  / b2.getBoundingClientRect().width,
+           tic: !!f.querySelector('.g-izq svg') };
 });
-check('las ocho chapitas del subpunto arrancan en la misma columna',
-  chapas.distintas === 1, chapas.xs.join(' , '));
+check('la barra está y reparte 2 contra 1', barra.hay
+  && Math.abs(barra.ancho - 2 / 3) < 0.01, (100 * barra.ancho).toFixed(1) + ' %');
+check('y el punto es del que más tiene, no del que más barra ocupa', barra.tic);
 
 // ── SE PUEDE ABRIR UNA CATEGORÍA ──────────────────────────────────────────
 const abierto = await p.evaluate(async () => {
-  const d = [...document.querySelectorAll('.cat-det')].find(
-    x => /Goles/.test(x.querySelector('.cat-name')?.textContent || ''));
+  const d = [...document.querySelectorAll('.duelo-det')].find(
+    x => /Goles/.test(x.querySelector('.duelo-cat')?.textContent || ''));
   if(!d) return null;
   d.open = true;
   await new Promise(r => setTimeout(r, 200));
@@ -105,7 +104,9 @@ const abierto = await p.evaluate(async () => {
       val: f.querySelector('.apo-val')?.textContent.trim() || ''
     }))
   }));
-  return { lados, totales: [...d.querySelectorAll('.cat-val')].map(n => n.textContent.trim()) };
+  return { lados,
+           totales: [...d.closest('.duelo-fila').querySelectorAll('.duelo-num')]
+             .map(n => n.textContent.trim()) };
 });
 check('la categoría de goles se puede abrir', !!abierto);
 
@@ -160,8 +161,8 @@ const sec = await p2.evaluate(() => {
 await fichar(p2, { slot: '1', owner: 'Miguel', club: 'Null City',
                    user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p2.click('nav.tabs button[data-view="jornada"]');
-await p2.waitForSelector('.cat-det');
-await p2.evaluate(() => document.querySelectorAll('.cat-det').forEach(d => { d.open = true; }));
+await p2.waitForSelector('.duelo-det');
+await p2.evaluate(() => document.querySelectorAll('.duelo-det').forEach(d => { d.open = true; }));
 await p2.waitForTimeout(400);
 const fuga = await p2.evaluate(() => document.body.innerText);
 check('con la jornada abierta no se filtra el jugador del rival',
