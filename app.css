@@ -395,6 +395,11 @@
     overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0;
   }
 
+  /* El contenido no pasa de 760 px, centrado. Sin esto, en un portátil de
+     1440 quedaban 478 px de vacío entre el «5» y la palabra «Goles» —medido,
+     no calculado— y había que cruzar media pantalla con la vista para
+     emparejar un número con su categoría. En el móvil no cambia nada. */
+  .duelo-cab, .duelo-lista{ max-width:760px; margin-inline:auto; }
   .duelo-cab{ padding:0 16px 16px; border-bottom:1px solid var(--duelo-linea); }
   .duelo-jornada{ margin:0 0 12px; text-align:center;
     font-size:13px; line-height:20px; font-weight:400; color:var(--duelo-suave); }
@@ -421,10 +426,17 @@
   .duelo-marcador{ position:relative; margin:0; text-align:center; white-space:nowrap;
     font-size:32px; line-height:40px; font-weight:700; color:var(--duelo-texto); }
   .duelo-guion{ margin:0 8px; }
+  /* El número del que gana, del color de su lado: el marcador, el nombre
+     del equipo y sus barras dicen todos lo mismo. */
+  .duelo-marcador .m-izq{ color:var(--duelo-izq-vivo); }
+  .duelo-marcador .m-der{ color:var(--duelo-der-vivo); }
+  .duelo-veredicto{ font-weight:700; color:var(--duelo-texto); }
+  .duelo-veredicto.v-izq{ color:var(--duelo-izq-vivo); }
+  .duelo-veredicto.v-der{ color:var(--duelo-der-vivo); }
   .duelo-reparto{ margin:12px 0 0; text-align:center;
     font-size:13px; line-height:20px; font-weight:400; color:var(--duelo-suave); }
 
-  .duelo-lista{ list-style:none; margin:0; padding:16px 16px 0; }
+  .duelo-lista{ list-style:none; margin:0 auto; padding:16px 16px 0; }
   .duelo-fila{ position:relative; }
   .duelo-det{ margin:0; }
   .duelo-det > summary{ list-style:none; cursor:pointer; }
@@ -448,8 +460,18 @@
   .duelo-num{ text-align:center; font-size:18px; line-height:24px; font-weight:400; }
   .duelo-hueco{ display:flex; align-items:center; justify-content:center;
     width:16px; height:16px; }
-  .duelo-cat{ text-align:center; min-width:0; overflow-wrap:anywhere;
+  .duelo-cat{ display:flex; align-items:center; justify-content:center; gap:7px;
+    text-align:center; min-width:0; overflow-wrap:anywhere;
     font-size:14px; line-height:20px; font-weight:400; color:var(--duelo-texto); }
+  /* Que se vea que la fila se abre. Al quitar la flecha de antes, el
+     desplegable con los jugadores —la mejor idea del informe de Pascual—
+     se quedó sin manera de descubrirse: en el móvil no hay «pasar por
+     encima». Un galón pequeño y tenue, el mismo en las ocho, así que no
+     descoloca unas filas respecto a otras. */
+  .duelo-flecha{ flex:0 0 auto; width:6px; height:6px; border-right:1.5px solid var(--duelo-perdedor);
+    border-bottom:1.5px solid var(--duelo-perdedor); transform:rotate(-45deg);
+    transition:transform .15s; margin-top:-1px; }
+  .duelo-det[open] .duelo-flecha{ transform:rotate(45deg); margin-top:-4px; }
 
   /* Quién gana la fila decide la intensidad; el lado decide la familia. */
   .gana-izq .g-izq{ color:var(--duelo-izq-vivo); }

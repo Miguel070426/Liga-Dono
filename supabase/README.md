@@ -2893,3 +2893,39 @@ La fila ya no enseña que se pueda abrir. La flecha «▾» era parte de lo que 
 quitó y el formato de la fila está cerrado —cifra, nombre, cifra—, así que no
 he metido nada por mi cuenta. En ratón se nota al pasar por encima; en móvil,
 no. Si molesta, cabe un galón muy tenue a la izquierda del nombre.
+
+### Tres arreglos encima, el mismo día
+
+Miguel preguntó si de verdad había mejorado. Sí, pero en **una** cosa —se ve
+si fue ajustado o una paliza, que antes no—, y de paso se habían roto tres.
+
+**1. Se había perdido «¿he ganado?».** Es LA primera pregunta del lunes.
+Antes el marcador del ganador iba en dorado y se veía sin leer. Al seguir el
+encargo al pie de la letra («no atenúes al equipo según el resultado») el
+marcador quedó blanco para los dos y los colores pasaron a decir *en qué lado
+está cada uno*, no quién ganó: la respuesta quedó en la línea de 13 px de
+abajo, la letra más pequeña del bloque. Ahora el número del ganador va del
+color de su lado —no vuelve el dorado, usa los dos colores que el bloque ya
+tenía— y el reparto empieza por una palabra: «Ganas», «Pierdes», «Empate».
+En tu cruce se te habla a ti; en el de los demás, por el nombre del club.
+
+**2. En pantalla grande los números se quedaban solos.** Medido, no
+calculado: **478 px de vacío** entre el «5» y la palabra «Goles» en un
+portátil de 1440. El encargo mismo habla de un máximo de 760 px centrado y no
+se había aplicado porque el bloque vive dentro de otro. Aplicado: 281 px, y en
+el móvil no cambia nada (94). Cuidado con el orden de las reglas — el
+`margin:0` de `.duelo-lista` pisaba el `margin-inline:auto` y las filas
+salieron pegadas a la izquierda durante un rato.
+
+**3. La fila no enseñaba que se abriera.** La flecha «▾» era parte de lo que
+el encargo manda quitar, y con ella se fue la única pista de que pulsando una
+categoría ves de qué jugadores sale — que es **la idea que Pascual marcó como
+su favorita**. En ratón se notaba al pasar por encima; en un móvil no hay
+«pasar por encima». Ahora lleva un galón pequeño y tenue delante del nombre,
+igual en las ocho, así que no descoloca unas filas respecto a otras.
+
+Lo que sigue abierto es lo de alrededor, no el bloque: la cabecera del
+acordeón de los demás cruces sigue con el diseño viejo y las alineaciones de
+debajo también, así que al desplegar se ve la costura. Y las pestañas «Mi
+equipo / Rival» del informe de Pascual siguen pendientes: ahora que la parte
+de arriba está limpia, las 22 filas de jugadores seguidas se notan el doble.

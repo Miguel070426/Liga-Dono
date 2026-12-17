@@ -986,15 +986,26 @@ function dueloLadoHtml(id, lado, esLocal){
   </div>`;
 }
 
-// Cómo se reparten los puntos de liga, dicho en cristiano. Sale solo si
-// consta: con la jornada sin datos no hay reparto que contar.
+/* Si has ganado es LA primera pregunta de quien abre esto el lunes, y
+   durante un día la contestó la letra más pequeña del bloque: el marcador
+   iba en blanco para los dos y los colores decían en qué lado estaba cada
+   uno, no quién había ganado. Ahora lo dice una palabra, delante de todo y
+   del color del que gana. Sale solo si consta: sin datos no hay reparto. */
 function repartoLigaHtml(v, izq, der){
-  const a = v.ptsIzq, b = v.ptsDer;
-  if(!Number.isFinite(Number(a)) || !Number.isFinite(Number(b))) return '';
-  const na = Number(a), nb = Number(b);
-  if(na === nb) return `${na} ${na === 1 ? 'punto' : 'puntos'} de liga para cada equipo`;
-  const gana = na > nb ? izq : der, n = Math.max(na, nb);
-  return `${n} ${n === 1 ? 'punto' : 'puntos'} de liga para ${gana.club_name}`;
+  const a = Number(v.ptsIzq), b = Number(v.ptsDer);
+  if(!Number.isFinite(a) || !Number.isFinite(b)) return '';
+  const puntos = n => `${n} ${n === 1 ? 'punto' : 'puntos'} de liga`;
+  if(a === b)
+    return `<span class="duelo-veredicto">Empate</span> · ${esc(puntos(a))} para cada equipo`;
+
+  const ladoGana = a > b ? 'izq' : 'der';
+  const club = a > b ? izq : der, n = Math.max(a, b);
+  // En tu propio cruce se te habla a ti. En el de los demás, por su nombre.
+  const esMio = !!(S.me && (S.me.id === v.izqId || S.me.id === v.derId));
+  const ganasTu = esMio && S.me.id === (a > b ? v.izqId : v.derId);
+  const veredicto = !esMio ? 'Gana ' + club.club_name : (ganasTu ? 'Ganas' : 'Pierdes');
+  const resto = (!esMio || ganasTu) ? puntos(n) : `${puntos(n)} para ${club.club_name}`;
+  return `<span class="duelo-veredicto v-${ladoGana}">${esc(veredicto)}</span> · ${esc(resto)}`;
 }
 
 function dueloFilaHtml(c, fr, v, izq, der, live){
@@ -1023,7 +1034,8 @@ function dueloFilaHtml(c, fr, v, izq, der, live){
     <span class="duelo-top" aria-hidden="true">
       <span class="duelo-g g-izq"><span class="duelo-num">${cifra(c.va)}</span><span
         class="duelo-hueco">${ganaA ? TIC_SVG : ''}</span></span>
-      <span class="duelo-cat">${esc(c.label)}</span>
+      <span class="duelo-cat">${live
+        ? '<span class="duelo-flecha" aria-hidden="true"></span>' : ''}${esc(c.label)}</span>
       <span class="duelo-g g-der"><span class="duelo-hueco">${ganaB ? TIC_SVG : ''}</span><span
         class="duelo-num">${cifra(c.vb)}</span></span>
     </span>
@@ -1054,8 +1066,13 @@ function dueloHtml(fr){
      mueven. Quien mira el sábado por la noche tiene que saberlo. */
   const estado = !live ? 'Pendiente de disputarse'
     : (fr.played ? 'Resultado definitivo' : 'Resultado provisional');
+  // El número del que gana va en el color de su lado. No vuelve el oro de
+  // antes: usa los dos colores que el bloque ya tiene, así el marcador, el
+  // nombre del equipo y sus barras dicen todos lo mismo.
+  const gIzq = live && v.subIzq > v.subDer, gDer = live && v.subDer > v.subIzq;
   const marcador = live
-    ? `<span>${v.subIzq}</span><span class="duelo-guion">–</span><span>${v.subDer}</span>`
+    ? `<span class="${gIzq ? 'm-izq' : ''}">${v.subIzq}</span>`
+      + `<span class="duelo-guion">–</span><span class="${gDer ? 'm-der' : ''}">${v.subDer}</span>`
     : `<span>–</span><span class="duelo-guion">·</span><span>–</span>`;
   const reparto = live ? repartoLigaHtml(v, izq, der) : '';
   const dicho = live
@@ -1071,7 +1088,7 @@ function dueloHtml(fr){
           aria-hidden="true">${marcador}</span></p>
         ${dueloLadoHtml(v.derId, 'der', v.voltear)}
       </div>
-      ${reparto ? `<p class="duelo-reparto">${esc(reparto)}</p>` : ''}
+      ${reparto ? `<p class="duelo-reparto">${reparto}</p>` : ''}
     </header>
     <ul class="duelo-lista">${
       catsFrom(fr, v).map(c => dueloFilaHtml(c, fr, v, izq, der, live)).join('')}</ul>

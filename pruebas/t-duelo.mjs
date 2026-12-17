@@ -140,9 +140,17 @@ check('y los checks suman exactamente ese marcador',
   `${ganaIzq}+${empates} y ${ganaDer}+${empates}`);
 check('cuatro checks a cada lado', ganaIzq === 4 && ganaDer === 4, `${ganaIzq} y ${ganaDer}`);
 
-check('el reparto de puntos de liga está escrito en cristiano',
-  (await p.textContent('.duelo-reparto')).trim() === '1 punto de liga para cada equipo',
+// «¿He ganado?» es la primera pregunta del lunes y durante un día la
+// contestaba la letra más pequeña del bloque. Ahora va delante y en palabra.
+check('el reparto dice primero si ganas, pierdes o empatas',
+  (await p.textContent('.duelo-reparto')).trim() === 'Empate · 1 punto de liga para cada equipo',
   (await p.textContent('.duelo-reparto')).trim());
+check('y en un empate la palabra no se pinta de ningún lado',
+  await p.evaluate(() => {
+    const v = document.querySelector('.duelo-veredicto');
+    return !v.classList.contains('v-izq') && !v.classList.contains('v-der')
+        && getComputedStyle(v).color === 'rgb(244, 248, 246)';
+  }));
 // No repite «Jornada 1»: eso lo dice el selector justo encima. Dice lo que
 // el selector no dice, que es si el resultado todavía se mueve.
 check('arriba dice si el resultado es definitivo o aún se mueve',
@@ -220,6 +228,18 @@ check('y la fila es un área de dedo de sobra',
   }));
 check('el acceso a las dos alineaciones no se ha perdido',
   await p.evaluate(() => !!document.querySelector('.lineupsBtn')));
+// Sin el galón, el desplegable con los jugadores no hay manera de
+// descubrirlo en un móvil: ahí no existe «pasar por encima».
+check('las ocho filas enseñan que se pueden abrir',
+  await p.evaluate(() => document.querySelectorAll('.duelo-cat .duelo-flecha').length === 8));
+check('y el galón es el mismo en las ocho, así que no descoloca ninguna',
+  await p.evaluate(() => new Set([...document.querySelectorAll('.duelo-cat')]
+    .map(n => Math.round(n.getBoundingClientRect().width * 0 + n.firstElementChild.getBoundingClientRect().width))).size === 1));
+check('el marcador del ganador va del color de su lado (aquí empate: ninguno)',
+  await p.evaluate(() => {
+    const m = document.querySelector('.duelo-marcador');
+    return !m.querySelector('.m-izq') && !m.querySelector('.m-der');
+  }));
 await p.close();
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -293,8 +313,17 @@ check('la cifra, el color y la barra se mueven con ella',
   (100 * despues.anchoVerde / despues.anchoBarra).toFixed(2) + ' %');
 check('y el marcador y el reparto van con el mismo cambio',
   /3\s*–\s*5/.test(await p3.textContent('.duelo-marcador'))
-  && /3 puntos de liga para Real Tabardillo/.test(await p3.textContent('.duelo-reparto')),
+  && (await p3.textContent('.duelo-reparto')).trim()
+     === 'Pierdes · 3 puntos de liga para Real Tabardillo',
   (await p3.textContent('.duelo-reparto')).trim());
+// Y el número del que gana se pinta de su lado, que es lo que deja ver
+// quién ha ganado sin leer nada.
+check('el marcador del ganador va del color de su lado',
+  await p3.evaluate(() => {
+    const m = document.querySelector('.duelo-marcador');
+    return !m.querySelector('.m-izq') && !!m.querySelector('.m-der')
+      && getComputedStyle(m.querySelector('.m-der')).color === 'rgb(129, 182, 255)';
+  }));
 check('las cifras siguen sin moverse de su eje al cambiar el check',
   antes.ejeIzq === despues.ejeIzq && antes.ejeDer === despues.ejeDer,
   `${antes.ejeIzq}→${despues.ejeIzq} · ${antes.ejeDer}→${despues.ejeDer}`);
@@ -318,6 +347,30 @@ await p3.waitForTimeout(300);
 check('y al volver atrás, la jornada 1 vuelve tal cual estaba',
   (await p3.evaluate(LEER))[0].izq === '5');
 await p3.close();
+
+/* ══════════════════════════════════════════════════════════════════════
+   3 bis. ANCHO MÁXIMO
+   ══════════════════════════════════════════════════════════════════
+   En un portátil de 1440 quedaban 478 px de vacío entre el «5» y la
+   palabra «Goles», y había que cruzar media pantalla con la vista para
+   emparejar un número con su categoría.                               */
+const pa = await montar(b, 1440, REF.map(r2 => [r2[1], r2[2]]));
+const anchos = await pa.evaluate(() => {
+  const d = document.querySelector('.duelo').getBoundingClientRect();
+  const l = document.querySelector('.duelo-lista').getBoundingClientRect();
+  const n = document.querySelector('.g-izq .duelo-num').getBoundingClientRect();
+  const t = document.querySelector('.duelo-cat');
+  const r = document.createRange(); r.selectNodeContents(t);
+  return { bloque: Math.round(d.width), lista: Math.round(l.width),
+           desvio: Math.round((l.left + l.right) / 2 - (d.left + d.right) / 2),
+           hueco: Math.round(r.getBoundingClientRect().left - n.right) };
+});
+check('en pantalla ancha las filas no pasan de 760 px',
+  anchos.bloque > 760 && anchos.lista === 760, `bloque ${anchos.bloque}, filas ${anchos.lista}`);
+check('y van centradas en el bloque', anchos.desvio === 0, anchos.desvio + ' px');
+check('el número ya no se queda solo en el extremo',
+  anchos.hueco < 300, anchos.hueco + ' px hasta el nombre');
+await pa.close();
 
 /* ══════════════════════════════════════════════════════════════════════
    4. QUE ENTRE EN TODAS LAS PANTALLAS

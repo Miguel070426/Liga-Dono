@@ -88,8 +88,10 @@ check('el local va marcado, y es el rival',
 // ── TODO SE VOLTEA CON EL MARCADOR ────────────────────────────────────────
 check('los subpuntos se voltean con los nombres',
   v.nums.join('-') === '5-3', v.nums.join('-'));
-check('y los puntos de liga también',
-  /3 puntos de liga para /.test(v.pts) && v.pts.includes(esperado.yo), '«' + v.pts + '»');
+// En tu propio cruce se te habla a ti, no por el nombre del club: si el
+// volteo fallara, esto diría «Pierdes» jugando el mismo partido.
+check('y los puntos de liga también, contados desde tu lado',
+  v.pts === 'Ganas · 3 puntos de liga', '«' + v.pts + '»');
 check('la categoría que pierdes sale a tu lado con TU número',
   v.goles[0] === '1' && v.goles[1] === '3', v.goles.join(' / '));
 check('y la que ganas, igual',
