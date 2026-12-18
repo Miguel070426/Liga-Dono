@@ -2929,3 +2929,57 @@ acordeón de los demás cruces sigue con el diseño viejo y las alineaciones de
 debajo también, así que al desplegar se ve la costura. Y las pestañas «Mi
 equipo / Rival» del informe de Pascual siguen pendientes: ahora que la parte
 de arriba está limpia, las 22 filas de jugadores seguidas se notan el doble.
+
+## El botón de confirmar, roto para quien no tocaba nada (18/12)
+
+Miguel: «a Belén no le deja confirmar alineación». Y era verdad.
+
+Sus datos estaban impecables —once titulares, once clubes distintos, todos
+siguen en su club, ninguno dado de baja, la jornada abierta—, así que el fallo
+no estaba en ella. **Se cazó reproduciéndolo**: montando en la base falsa su
+misma situación (once de la jornada anterior en 5-3-2, confirmado, jornada
+nueva abierta), entrando y pulsando el botón. Sale «No se ha podido guardar
+la alineación» y no se confirma nada.
+
+La causa, en dos líneas:
+
+```js
+if(d.dirty && !await guardarOnce()) return;
+if(!d.lineupId){ toast('No se ha podido guardar la alineación.', 'bad'); return; }
+```
+
+El borrador que se monta con tu once de la semana anterior nace con
+`dirty:false` —nadie ha tocado nada— y con `lineupId:null` —todavía no existe
+en la base—. Así que no guardaba, luego no encontraba qué confirmar, y moría.
+
+**Fallaba justo a quien estaba conforme con su equipo.** Quien cambiaba un
+solo jugador ponía `dirty` y no lo veía nunca. Por eso Vallecillos confirmó
+sin problema el mismo día.
+
+El arreglo es cambiar la pregunta. `dirty` contesta «¿has tocado algo?» y aquí
+hace falta otra: «¿hay algo que todavía no está en la base?». Un borrador
+recién montado también lo está:
+
+```js
+if((d.dirty || !d.lineupId) && !await guardarOnce()) return;
+```
+
+### Lo que hay que aprender de esto
+
+Llevaba **nueve días** en pie, desde que se construyó la precarga el 9/12. Y
+`t-borrador.mjs` existía desde el primer día: comprobaba que el once se
+precarga entero, que la formación se deduce, que el que ya no está en su club
+no se arrastra y que **no** queda confirmado solo. Todo correcto. Lo que no
+hacía era **pulsar el botón**.
+
+La batería se quedaba en la pantalla y el fallo estaba un clic más allá. Ahora
+hay una prueba que entra, no toca nada y confirma — y se ha comprobado que
+falla con el código viejo, que es lo único que hace que una prueba de
+regresión valga para algo.
+
+### Y una sospecha que conviene decir en voz alta
+
+La precarga se publicó el 9/12 y la jornada 2 cerró el 12. **Belu y Marta no
+alinearon aquella jornada** y se dio por hecho que no les había dado tiempo o
+no se habían acordado. Es perfectamente posible que lo intentaran y se
+comieran esto. No hay manera de demostrarlo, pero sí de no repetirlo.

@@ -55,6 +55,15 @@ ejecutándolo, no leyéndolo.
   fuera. Cuando un dato se pueda contrastar con el mundo (el calendario real de
   La Liga, lo que dice él), contrastarlo ahí y no solo con lo que tenemos
   guardado.
+- **Una prueba que no llega a pulsar el botón no prueba el botón.** El 18/12
+  Belu no podía confirmar su alineación: el borrador que se monta con tu once
+  anterior nace sin cambios pendientes y sin existir en la base, y confirmar
+  solo guardaba si había cambios pendientes. Fallaba **justo a quien estaba
+  conforme con su equipo** y no tocaba nada, que es el caso más normal; quien
+  cambiaba un jugador no lo veía nunca. Nueve días en pie, y `t-borrador.mjs`
+  existía: comprobaba que el once se precarga y que no queda confirmado solo,
+  pero nunca pulsó Confirmar. Al escribir una batería, recorrer el camino
+  **hasta el final**, no hasta la pantalla.
 - **La base falsa de `pruebas/` tiene que comportarse como la de verdad**, no
   más generosa. Si la real filtra por permisos o devuelve un campo, la falsa
   también. Esto ha mordido dos veces en tres días: una escondió que el botón

@@ -142,6 +142,76 @@ check('en una jornada pasada sin alinear no se precarga nada',
   !pasada.aviso && /No alineaste en esta jornada/i.test(pasada.texto),
   pasada.jornada + ' · ' + (pasada.aviso ? 'sale el aviso de precarga' : 'no se precarga'));
 
+/* ══════════════════════════════════════════════════════════════════════
+   CONFIRMAR EL BORRADOR SIN TOCAR NADA
+   ══════════════════════════════════════════════════════════════════
+   Esto estuvo roto desde que se construyó la precarga, el 9/12, y lo cazó
+   Belu el 18 intentando alinear la jornada 3.
+
+   El borrador nace sin cambios pendientes —nadie ha tocado nada— y sin
+   existir en la base. Confirmar guardaba solo si había cambios pendientes,
+   así que para el que daba su once por bueno tal cual no guardaba nada,
+   luego no encontraba qué confirmar, y soltaba «No se ha podido guardar la
+   alineación». **Fallaba justo a quien estaba conforme con su equipo**, que
+   es el caso más normal; el que cambiaba un jugador no lo veía nunca.
+
+   Nueve días en pie sin que lo cazara nadie, y la batería del borrador
+   existía: comprobaba que el once se precarga y que no queda confirmado
+   solo, pero nunca llegó a pulsar el botón.                              */
+const p3 = await b.newPage({ viewport: { width: 390, height: 900 } });
+p3.on('pageerror', e => errores.push('JS: ' + e.message));
+await p3.route('**://highlightly.net/**', r => r.abort());
+await p3.goto(URL);
+await p3.evaluate(() => {
+  const D = window.__LIGA_FAKE_DB__.__D;
+  D.league.current_jornada = 2;
+  D.jornadaCerrada = false;
+  const yo = D.managers[0];
+  const quiero = ['GK','DF','DF','DF','DF','DF','MF','MF','MF','FW','FW'];  // un 5-3-2
+  const usados = new Set(), slots = [];
+  quiero.forEach((pos, i) => {
+    const j = D.players.find(x => x.pos === pos && !usados.has(x.club_id));
+    if(!j) return;
+    usados.add(j.club_id);
+    slots.push({ slot: i + 1, pos, club_id: j.club_id,
+                 club_player_id: j.id, player_name: j.name });
+  });
+  D.lineups.push({ id: 'lAnterior', jornada: 1, manager_id: yo.id,
+    formation: '1-5-3-2', confirmed: true, simulada: false, lineup_slots: slots });
+});
+await fichar(p3, { slot: '1', owner: 'Belu', club: 'Deportivo de Brujas',
+                   user: 'belu', pass: 'contrasena1', join: 'DONO-2026' });
+await p3.click('nav.tabs button[data-view="plantilla"]');
+await p3.waitForSelector('#formSel');
+await p3.waitForTimeout(800);
+
+const listo = await p3.evaluate(() => {
+  const btn = document.getElementById('confirmLineup');
+  return { formacion: document.getElementById('formSel').value,
+           puestos: document.querySelector('.toolbar .pill')?.textContent.trim(),
+           puedePulsarse: !!btn && !btn.disabled };
+});
+check('el borrador llega entero y con su formación',
+  listo.formacion === '1-5-3-2' && /11 de 11/.test(listo.puestos || ''),
+  listo.formacion + ' · ' + listo.puestos);
+check('y el botón de confirmar se puede pulsar', listo.puedePulsarse);
+
+// Sin tocar ni un jugador ni la formación: directo a confirmar.
+await p3.click('#confirmLineup');
+await p3.waitForTimeout(1200);
+const tras = await p3.evaluate(() => ({
+  confirmada: !!document.querySelector('.confirmada'),
+  aviso: document.querySelector('.toast')?.textContent.trim() || '',
+  guardado: !!(window.__LIGA_FAKE_DB__.__D.lineups || [])
+    .find(l => l.jornada === 2 && l.confirmed)
+}));
+check('confirmar el borrador tal cual guarda el once de verdad',
+  tras.guardado, tras.guardado ? 'está en la base' : 'NO se guardó nada');
+check('y la pantalla lo dice, sin «No se ha podido guardar»',
+  tras.confirmada && !/no se ha podido/i.test(tras.aviso),
+  '«' + tras.aviso + '»');
+await p3.close();
+
 const desborde = await p.evaluate(() =>
   document.documentElement.scrollWidth - document.documentElement.clientWidth);
 check('nada desborda el móvil', desborde <= 0, desborde + ' px');

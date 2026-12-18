@@ -2419,9 +2419,24 @@ async function renderPlantilla(){
      que el botón estaba roto. Lo dijeron cuatro de los seis el día que
      entraron. El paso sobraba: quien confirma su once, claro que quiere
      guardarlo. */
+  /* Y guarda TAMBIÉN cuando el once no se ha guardado nunca, aunque no haya
+     nada «sin guardar».
+
+     Esto estuvo roto desde el 9/12 y lo cazó Belu el 18. El borrador que se
+     monta con tu once de la semana anterior nace con `dirty:false` —porque
+     nadie ha tocado nada— y sin `lineupId` —porque todavía no existe en la
+     base—. Quien lo daba por bueno tal cual y pulsaba Confirmar se comía un
+     «No se ha podido guardar la alineación» y se quedaba sin alinear. Quien
+     cambiaba un solo jugador no lo veía nunca, porque ese cambio ponía
+     `dirty` y entonces sí guardaba. O sea: **fallaba justo a quien estaba
+     conforme con su equipo**, que es el caso más normal de todos.
+
+     `dirty` respondía a «¿has tocado algo?» y aquí la pregunta es otra:
+     «¿hay algo que todavía no está en la base?». Un borrador recién montado
+     también lo está. */
   const confBtn = $('confirmLineup');
   if(confBtn) confBtn.addEventListener('click', () => guard(async () => {
-    if(d.dirty && !await guardarOnce()) return;
+    if((d.dirty || !d.lineupId) && !await guardarOnce()) return;
     if(!d.lineupId){ toast('No se ha podido guardar la alineación.', 'bad'); return; }
     const res = await DB.setConfirmed(d.lineupId, true);
     if(res.blocked){ toast('La jornada está cerrada.', 'bad'); await boot(); return; }
