@@ -223,30 +223,43 @@
   </div>
 
   <div class="view" id="view-jornada">
-    <div class="card" style="padding:14px 18px;">
-      <div class="flex-between">
+    <div class="jor-titulo">
+      <h1 id="jLabel">—</h1>
+      <div class="jor-mandos">
+        <span class="jor-estado" id="jEstadoTxt"></span>
         <div class="jnav">
           <button id="jPrev" aria-label="Jornada anterior"><span aria-hidden="true">‹</span></button>
-          <span class="lbl" id="jLabel">—</span>
+          <span class="lbl" id="jNum">—</span>
           <button id="jNext" aria-label="Jornada siguiente"><span aria-hidden="true">›</span></button>
         </div>
         <button class="btn ghost small" id="jNow">Ir a la actual</button>
       </div>
     </div>
-    <div id="jornadaFeatured"></div>
-    <!-- Los partidos reales de Primera. Estaban en la base de datos desde el
-         principio pero solo se veían en el panel de dirección, así que para
-         saber contra quién juega el Madrid había que salir de la aplicación.
-         Aquí van plegados: en esta pestaña ya no se decide nada, se mira lo que
-         pasó, y desplegados dejaban la pantalla en casi tres pantallas de
-         móvil. En Mi Plantilla, donde sí se decide, van abiertos. -->
-    <div class="card">
+    <!-- Los cruces a la izquierda y el enfrentamiento elegido a la derecha.
+         Antes el tuyo salía arriba y los demás en un acordeón: para comparar
+         había que abrir y cerrar. -->
+    <div class="jor-layout">
+      <aside class="jor-lista">
+        <h2 class="jor-lista-tit">Enfrentamientos</h2>
+        <button type="button" id="cambiarCruce" aria-expanded="false" aria-controls="jornadaCruces">
+          <span>Cambiar enfrentamiento</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="jornadaCruces"></div>
+      </aside>
+      <section class="jor-duelo" id="jornadaDuelo" aria-live="polite"></section>
+    </div>
+    <section class="jor-seccion" id="jornadaOnces"></section>
+    <!-- Los partidos reales de Primera. Aquí van plegados: en esta pestaña ya
+         no se decide nada, se mira lo que pasó, y desplegados dejaban la
+         pantalla en casi tres pantallas de móvil. En Alineación, donde sí se
+         decide, van abiertos. -->
+    <section class="jor-seccion">
       <details id="partidosPliegue">
-        <summary><h2 style="display:inline;">Los partidos de Primera</h2></summary>
+        <summary>Partidos de Primera</summary>
         <div id="partidosReales"></div>
       </details>
-    </div>
-    <div class="card"><h2 id="restTitle">Resto de la jornada</h2><div id="jornadaRest"></div></div>
+    </section>
   </div>
 
   <div class="view" id="view-clasificacion">
@@ -341,6 +354,13 @@
 
 <!-- Elegir jugador. Vive fuera de las vistas porque se abre encima de Mi
      Plantilla, que se repinta entera cada vez que cambias algo. -->
+<!-- Quién le queda por jugar a un equipo, y contra quién. Un diálogo por
+     equipo: dos columnas enfrentadas se leían como un segundo marcador. -->
+<dialog id="dlgPendientes" class="dlg-simple" aria-labelledby="dlgPendTitulo"></dialog>
+<!-- La ficha de un jugador en esta jornada. Se abre desde la camiseta y
+     desde el desglose de una categoría, y es la misma. -->
+<dialog id="dlgFicha" class="dlg-simple" aria-labelledby="dlgFichaTitulo"></dialog>
+
 <div class="selector hidden" id="selector" role="dialog" aria-modal="true" aria-labelledby="pickTitulo">
   <div class="selector-caja">
     <div class="selector-cab">

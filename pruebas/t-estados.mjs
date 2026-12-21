@@ -96,23 +96,25 @@ const esperado = await sembrar(p);
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="jornada"]');
-await p.waitForSelector('.lineupsBtn');
-await p.click('.lineupsBtn');
+// Las dos alineaciones se ven solas: ya no hay botón que abrir.
+await p.waitForSelector('.jor-campo .jugador');
 await p.waitForTimeout(600);
 
 // Lee cada fila del once: su clase de estado y el texto del apunte.
 const filas = await p.evaluate(() => {
   const out = {};
-  document.querySelectorAll('.lineupsHolder table:not(.dg) tr').forEach(tr => {
-    const td = tr.querySelector('td:nth-child(2)');
-    if(!td) return;
-    const nombre = td.childNodes[0]?.textContent.trim() || '';
+  document.querySelectorAll('.jor-campo .jugador').forEach(j => {
+    const nombre = j.querySelector('.j-nom')?.textContent.trim() || '';
     if(!nombre) return;
+    const pie = j.querySelector('.j-club');
+    const sv = j.querySelector('.camiseta');
     out[nombre] = {
-      clase: tr.className,
-      apunte: tr.querySelector('.est-txt')?.textContent.trim() || '',
-      derecha: tr.querySelector('td:nth-child(3)')?.textContent.trim() || '',
-      opacidad: parseFloat(getComputedStyle(td).opacity)
+      clase: pie ? pie.className : '',
+      apunte: pie ? pie.textContent.trim() : '',
+      derecha: pie ? pie.textContent.trim() : '',
+      titulo: j.getAttribute('title') || '',
+      camiseta: sv ? parseFloat(getComputedStyle(sv).opacity) : 1,
+      opacidad: parseFloat(getComputedStyle(j).opacity)
     };
   });
   return out;
@@ -133,7 +135,7 @@ const bq = f(esperado.banquillo);
 check('el que no salió sí lo dice', /no jug/i.test(bq.apunte), '«' + bq.apunte + '»');
 check('y se distingue del anterior', bq.clase !== pj.clase, bq.clase + ' / ' + pj.clase);
 const rojo = await p.evaluate(() =>
-  getComputedStyle(document.querySelector('tr.est-sin-minutos .est-txt')).color);
+  getComputedStyle(document.querySelector('.j-club.est-sin-minutos')).color);
 check('y va marcado en rojo', /^rgb\(2[0-9]{2}, 1[0-9]{2}, /.test(rojo), rojo);
 
 // ── EL PARTIDO QUE SE ESTÁ JUGANDO AHORA ──────────────────────────────────
@@ -158,15 +160,20 @@ check('el apunte está en la columna de la derecha, no pegado al club',
 
 // ── EL QUE JUGÓ DE VERDAD ─────────────────────────────────────────────────
 const ju = f(esperado.jugo);
-check('el que jugó no lleva ningún apunte', ju.apunte === '', '«' + ju.apunte + '»');
+// En el campo el apunte de debajo son sus minutos, que es lo que se viene a
+// mirar. Lo que no puede es decir «no jugó» quien sí jugó.
+check('el que jugó enseña sus minutos y nada más',
+  /^\d+′$/.test(ju.apunte), '«' + ju.apunte + '»');
 
 // ── EL PARTIDO QUE NO CUENTA ──────────────────────────────────────────────
 const fu = f(esperado.fuera);
-check('el partido fuera de la jornada dice por qué',
-  /supercopa/i.test(fu.apunte), '«' + fu.apunte + '»');
-check('y a la derecha dice que no cuenta',
-  /no cuenta/i.test(fu.derecha), '«' + fu.derecha + '»');
-check('y ese sí se apaga', fu.opacidad < 0.6, 'opacidad ' + fu.opacidad);
+// Debajo del nombre no cabe «aplazado a la Supercopa», así que ahí va «no
+// cuenta» y el motivo entero se lee en el título y con lector de pantalla.
+check('el fuera de la jornada dice que no cuenta', /no cuenta/i.test(fu.apunte),
+  '«' + fu.apunte + '»');
+check('y el motivo se puede leer entero', /supercopa/i.test(fu.titulo),
+  '«' + fu.titulo + '»');
+check('y su camiseta se apaga', fu.camiseta < 0.6, 'opacidad ' + fu.camiseta);
 
 // ── LAS CUENTAS NO SE HAN MOVIDO ──────────────────────────────────────────
 // Era un cambio de pantalla. Si el desglose dejara de cuadrar con el
@@ -234,11 +241,10 @@ await sembrar(p2);
 await fichar(p2, { slot: '1', owner: 'Miguel', club: 'Null City',
                    user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p2.click('nav.tabs button[data-view="jornada"]');
-await p2.waitForSelector('.lineupsBtn');
-await p2.click('.lineupsBtn');
+await p2.waitForSelector('.jor-campo .jugador');
 await p2.waitForTimeout(600);
-const ciego = await p2.evaluate(() =>
-  document.querySelector('.lineupsHolder')?.textContent.replace(/\s+/g, ' ').trim() || '');
+const ciego = await p2.evaluate(() => [...document.querySelectorAll('.jor-campo .j-club')]
+  .map(n => n.textContent.trim()).join(' '));
 check('sin la lista de partidos no se marca a nadie',
   !!ciego && !/no jug|no juega|juega /i.test(ciego),
   ciego ? ciego.slice(0, 70) : '(no se pintó el once)');

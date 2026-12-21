@@ -3155,3 +3155,86 @@ tienes once, así que vaciar un puesto dejó de hacer falta.
   su A→B→C→A, el tope de siete, deshacer, la tabla con ceros y ausencias, la
   jornada cerrada, el primer once, la jornada saltada y nueve anchos de
   pantalla de 320 a 1440.
+
+## La pantalla de Jornada, rehecha con selector de cruces (21/12)
+
+Segundo encargo cerrado de Pascual, con documento, prototipo y seis
+capturas. La pestaña Jornada pasa de «tu cruce arriba y los demás en un
+acordeón» a los tres cruces a la izquierda y el elegido a la derecha, con las
+dos alineaciones dibujadas en campo y los partidos de Primera plegados al
+final.
+
+### La decisión central, y por qué no se toca
+
+**El único número grande de la pantalla es el marcador del cruce.** Los
+jugadores que le quedan por jugar a cada equipo van debajo, en texto pequeño
+y separados. El documento cuenta que se probó ponerlos como dos cifras
+enfrentadas —7 y 5— y que la gente leía un 7–5: un segundo resultado que no
+existe. Por eso el enlace de pendientes es texto de 14 px y el marcador es de
+48. Hay una prueba que lo vigila: **ninguna cifra grande puede ser otra cosa
+que el marcador**, y si apareciera una tercera, salta.
+
+### Lo que no es evidente
+
+**Un jugador está pendiente si su club tiene partido esta jornada y ese
+partido no ha terminado.** Cero minutos en un partido acabado NO es estar
+pendiente: es no haber jugado. Son dos cosas distintas y la pantalla las dice
+distinto, igual que ya hacía la lista de antes.
+
+**Y cuando no le queda nada por jugar a ninguno de los dos, la fila entera
+desaparece.** Dos «Sin pendientes» es reservar sitio para contar que no hay
+nada que contar. Si solo uno está completo, ése sí lo dice, para que no
+parezca que falta el dato.
+
+**Una categoría empatada da un punto a cada uno**, también el 0-0: nuestro
+motor cuenta `valor >= valor del rival`. Así que esas filas llevan DOS
+checks, no ninguno. El documento lo daba por hipótesis y pedía comprobarlo
+contra el motor; comprobado, y las pruebas lo fijan.
+
+**El desglose de una categoría enseña nombre y cifra, como pide el diseño.
+Pero el número no son goles**: es el valor ya ponderado, y el gol de un
+defensa cuenta 2. Quien ve un 2 habiendo marcado uno piensa que hay un error
+—lo señaló Pascual en noviembre—, así que la cuenta entera («1 gol × 2»)
+viaja en el título y en el nombre accesible, que es donde cabe sin romper la
+fila.
+
+**El chevrón de cada categoría va fuera del cálculo del centro.** Si contara,
+la etiqueta se desplazaría a la izquierda y dejaría de estar alineada con el
+marcador. Eso obligó a corregir una prueba que daba por cortado un texto que
+no lo está: lo que se sale es el chevrón, a propósito, y no hay recorte.
+
+### El campo es el mismo componente que en Alineación
+
+No se ha copiado: sus reglas pasan a valer para las dos pantallas. Lo que
+cambia es el apunte de debajo del nombre, que aquí son los minutos de la
+jornada —o cuándo juega, o «no jugó»— y sale de `estadoDelJugador`, la misma
+cuenta que ya usaba la lista vieja.
+
+### Lo que se apartó del encargo, y por qué
+
+- **La etiqueta «casa» se queda**, aunque el diseño no la lleva. Desde que
+  cada uno se ve a sí mismo a la izquierda, el sitio ya no dice quién es
+  local, y en el playoff el local se lleva un plus en cada categoría y gana
+  los empates. Es una regla del juego que afecta a cómo se lee el resultado.
+- **El aviso de «jornada cerrada» deja de salir en esta pantalla.** Lo pide el
+  documento y tiene razón: aquí no se edita nada, se consulta, y encima del
+  marcador era el primer bloque diciendo algo que no cambia lo que miras. En
+  Inicio y en Alineación sigue saliendo.
+- **«Portería a 0» pasa a llamarse «Portería a cero»** en todo el juego, que
+  es como la llama el documento y como se lee mejor.
+- El contenedor sigue siendo el del juego (1180 con 20 de margen) y no el del
+  prototipo (1264 con 32), por lo mismo que en Alineación: ensancharlo movía
+  las otras tres pantallas.
+
+### Lo que queda pendiente, dicho con nombre y apellidos
+
+- **Concurrencia y respuestas tardías**: el documento pide descartar la
+  respuesta de un cruce que ya no está elegido. La pantalla se repinta entera
+  al cambiar de cruce y los datos salen de una sola carga por jornada, así que
+  no hay dos peticiones compitiendo; pero no hay un número de versión que
+  comparar si algún día las hubiera.
+- **Los escudos de los clubes reales** en el calendario de Primera son los que
+  ya había; el prototipo usa iniciales y no se han tocado.
+- `pruebas/t-jornada.mjs` cubre 82 comprobaciones: composición, jerarquía del
+  marcador, ejes, cambiar de cruce, el diálogo de pendientes con 0/11/los que
+  haya, el desglose, la ficha y ocho anchos de 320 a 1366.

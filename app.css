@@ -1247,43 +1247,43 @@ button.btn.wide{ width:100%; }
   }
 
   /* ---------- el campo ---------- */
-  #view-plantilla .pitch{
+  :is(#view-plantilla,#view-jornada) .pitch{
     position:relative; isolation:isolate; min-height:528px;
     display:grid; grid-template-rows:.88fr .96fr 1.04fr 1.12fr;
     padding:6px 12px; border-radius:4px; overflow:hidden;
   }
-  #view-plantilla .cesped{ position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
-  #view-plantilla .linea{
+  :is(#view-plantilla,#view-jornada) .cesped{ position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+  :is(#view-plantilla,#view-jornada) .linea{
     display:flex; justify-content:space-evenly; align-items:center; gap:8px; min-width:0;
   }
   /* La perspectiva estrecha el campo arriba, así que las líneas de arriba se
      meten hacia dentro para no salirse de la hierba. */
-  #view-plantilla .linea-fw{ padding-inline:9%; }
-  #view-plantilla .linea-mf{ padding-inline:6%; }
-  #view-plantilla .linea-df{ padding-inline:3%; }
-  #view-plantilla .jugador{
+  :is(#view-plantilla,#view-jornada) .linea-fw{ padding-inline:9%; }
+  :is(#view-plantilla,#view-jornada) .linea-mf{ padding-inline:6%; }
+  :is(#view-plantilla,#view-jornada) .linea-df{ padding-inline:3%; }
+  :is(#view-plantilla,#view-jornada) .jugador{
     flex:1; min-width:0; max-width:146px; display:grid; justify-items:center;
     gap:1px; padding:4px 0; border:0; border-radius:4px; background:none;
     color:var(--t); font:inherit; cursor:pointer; text-align:center;
   }
-  #view-plantilla .jugador[disabled]{ cursor:default; }
-  #view-plantilla .jugador:hover .j-nom{ text-decoration:underline; }
-  #view-plantilla .jugador:focus-visible{ outline:3px solid var(--t); outline-offset:2px; }
+  :is(#view-plantilla,#view-jornada) .jugador[disabled]{ cursor:default; }
+  :is(#view-plantilla,#view-jornada) .jugador:hover .j-nom{ text-decoration:underline; }
+  :is(#view-plantilla,#view-jornada) .jugador:focus-visible{ outline:3px solid var(--t); outline-offset:2px; }
   /* Todas las camisetas a la misma escala: no se agrandan al acercarse a la
      cámara, porque la perspectiva es del terreno y no de los jugadores. */
-  #view-plantilla .camiseta{ width:min(64px, 95%); height:auto; display:block; }
-  #view-plantilla .j-nom{
+  :is(#view-plantilla,#view-jornada) .camiseta{ width:min(64px, 95%); height:auto; display:block; }
+  :is(#view-plantilla,#view-jornada) .j-nom{
     font-size:15px; line-height:19px; font-weight:700; max-width:100%;
     overflow-wrap:anywhere; text-shadow:0 1px 2px #09241a;
   }
-  #view-plantilla .j-club{
+  :is(#view-plantilla,#view-jornada) .j-club{
     font-size:12px; line-height:16px; color:#f0faf4; max-width:100%;
     overflow-wrap:anywhere; text-shadow:0 1px 2px #09241a;
   }
-  #view-plantilla .jugador.vacante .j-mas{ font-size:28px; line-height:1; font-weight:700; }
-  #view-plantilla .jugador.sin-partido .camiseta{ opacity:.55; }
-  #view-plantilla .linea.apretada .jugador{ max-width:120px; }
-  #view-plantilla .linea.apretada .camiseta{ width:min(52px, 95%); }
+  :is(#view-plantilla,#view-jornada) .jugador.vacante .j-mas{ font-size:28px; line-height:1; font-weight:700; }
+  :is(#view-plantilla,#view-jornada) .jugador.sin-partido .camiseta{ opacity:.55; }
+  :is(#view-plantilla,#view-jornada) .linea.apretada .jugador{ max-width:120px; }
+  :is(#view-plantilla,#view-jornada) .linea.apretada .camiseta{ width:min(52px, 95%); }
 
   /* ---------- sale y entra ---------- */
   #view-plantilla .pareja{
@@ -1416,15 +1416,15 @@ button.btn.wide{ width:100%; }
     #view-plantilla .once-top{ margin-bottom:16px; }
     #view-plantilla .cambios-cuenta{ min-height:32px; margin-bottom:16px; }
     #view-plantilla #onceEquipo, #view-plantilla .cambios-cuenta{ font-size:20px; line-height:28px; }
-    #view-plantilla .pitch{ min-height:480px; padding:4px; }
-    #view-plantilla .linea-fw{ padding-inline:8%; }
-    #view-plantilla .linea-mf{ padding-inline:5%; }
-    #view-plantilla .linea-df{ padding-inline:3%; }
-    #view-plantilla .camiseta{ width:min(48px, 92%); }
-    #view-plantilla .linea.apretada .camiseta{ width:min(44px, 92%); }
-    #view-plantilla .jugador{ max-width:130px; }
-    #view-plantilla .j-nom{ font-size:clamp(11px,3vw,14px); line-height:17px; }
-    #view-plantilla .j-club{ font-size:clamp(10px,2.7vw,12px); line-height:14px; }
+    :is(#view-plantilla,#view-jornada) .pitch{ min-height:480px; padding:4px; }
+    :is(#view-plantilla,#view-jornada) .linea-fw{ padding-inline:8%; }
+    :is(#view-plantilla,#view-jornada) .linea-mf{ padding-inline:5%; }
+    :is(#view-plantilla,#view-jornada) .linea-df{ padding-inline:3%; }
+    :is(#view-plantilla,#view-jornada) .camiseta{ width:min(48px, 92%); }
+    :is(#view-plantilla,#view-jornada) .linea.apretada .camiseta{ width:min(44px, 92%); }
+    :is(#view-plantilla,#view-jornada) .jugador{ max-width:130px; }
+    :is(#view-plantilla,#view-jornada) .j-nom{ font-size:clamp(11px,3vw,14px); line-height:17px; }
+    :is(#view-plantilla,#view-jornada) .j-club{ font-size:clamp(10px,2.7vw,12px); line-height:14px; }
     #view-plantilla .pareja{ min-height:72px; }
     #view-plantilla .pareja b{ font-size:14px; }
     #view-plantilla .pareja b small{ font-size:12px; }
@@ -1471,3 +1471,294 @@ button.btn.wide{ width:100%; }
   @media (forced-colors:active){
     #view-plantilla .forma-sale select{ appearance:auto; background-image:none; padding-right:12px; }
   }
+
+  /* ================= LA PANTALLA DE JORNADA =====================
+     Los cruces a la izquierda, el elegido a la derecha. Las variables son
+     las mismas que en Alineación —el campo es el mismo componente— y todo
+     cuelga de `#view-jornada`: el resto del juego no se entera. */
+  #view-jornada{
+    --f:#101e1b;        --t:#f4f8f6;     --t2:#acbbb6;
+    --ac:#65dfa6;       --li:#344844;
+    --izq:#65dfa6;      --izq-off:#39775f;
+    --der:#81b6ff;      --der-off:#527397;
+    --pend:#c1d0ca;     --pend-li:#758f85;
+    color:var(--t);
+  }
+  #view-jornada *, #view-jornada *::before, #view-jornada *::after{ box-sizing:border-box; }
+  #view-jornada .izq{ color:var(--izq); }
+  #view-jornada .der{ color:var(--der); }
+
+  /* ---------- título y mandos ---------- */
+  #view-jornada .jor-titulo{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap; margin:24px 0;
+  }
+  #view-jornada .jor-titulo h1{ margin:0; font-size:24px; line-height:32px; font-weight:700; }
+  #view-jornada .jor-mandos{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #view-jornada .jor-estado{ color:var(--t2); font-size:14px; }
+  #view-jornada #jNow[hidden]{ display:none; }
+
+  /* ---------- las dos columnas ---------- */
+  #view-jornada .jor-layout{
+    display:grid; grid-template-columns:minmax(304px,1fr) minmax(0,2.1fr);
+    gap:48px; align-items:start;
+  }
+  #view-jornada .jor-layout > *{ min-width:0; }
+  #view-jornada .jor-lista{
+    background:#152522; border:1px solid #30443f; border-radius:12px; padding:0 12px 12px;
+  }
+  #view-jornada .jor-lista-tit{ margin:0; padding:24px 20px 20px; font-size:18px; line-height:24px; }
+  #view-jornada #cambiarCruce{ display:none; }
+
+  /* Cada cruce es un botón con dos filas, una por equipo. El borde va
+     transparente en reposo para que elegir uno no mueva la fila. */
+  #view-jornada .cruce{
+    position:relative; width:100%; display:grid; gap:12px; padding:16px 19px;
+    text-align:left; background:none; border:1px solid transparent; border-radius:8px;
+    color:inherit; font:inherit; cursor:pointer;
+  }
+  #view-jornada .cruce + .cruce{ margin-top:8px; }
+  /* Una raya fina entre dos cruces que no están elegidos. */
+  #view-jornada .cruce:not([aria-pressed=true]) + .cruce:not([aria-pressed=true])::before{
+    content:""; position:absolute; top:-5px; left:19px; right:19px; height:1px; background:var(--li);
+  }
+  #view-jornada .cruce[aria-pressed=true]{ background:#203933; border-color:#629884; font-weight:700; }
+  #view-jornada .cruce:hover{ background:#1a302a; }
+  #view-jornada .cruce:focus-visible{ outline:2px solid var(--t); outline-offset:2px; }
+  #view-jornada .cruce-eq{
+    display:grid; grid-template-columns:24px minmax(0,1fr) 24px; align-items:center;
+    gap:12px; font-size:16px; line-height:24px; color:var(--t2);
+  }
+  #view-jornada .cruce-nom{ min-width:0; overflow-wrap:anywhere; }
+  #view-jornada .cruce-eq b{ font-size:18px; text-align:right; }
+  #view-jornada .cruce svg.escudo.esc-cruce{ width:24px; height:26px; }
+  #view-jornada .cruce:not([aria-pressed=true]) svg.escudo{ filter:grayscale(1); }
+  #view-jornada .cruce[aria-pressed=true] .cruce-eq.izq{ color:var(--izq); }
+  #view-jornada .cruce[aria-pressed=true] .cruce-eq.der{ color:var(--der); }
+
+  /* ---------- el marcador ---------- */
+  #view-jornada .jor-hero{
+    display:grid; grid-template-columns:minmax(0,1fr) 168px minmax(0,1fr);
+    align-items:center; justify-items:center; text-align:center; gap:0 12px;
+    padding:8px 0 12px; border-bottom:1px solid var(--li);
+  }
+  #view-jornada svg.escudo.esc-hero-j{ width:48px; height:52px; }
+  #view-jornada .jor-marcador{
+    margin:0; display:grid; grid-template-columns:1fr auto 1fr; gap:12px;
+    font-size:48px; line-height:56px; font-weight:700; letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;
+  }
+  #view-jornada .jor-raya{ font-weight:400; color:var(--t2); }
+  #view-jornada .jor-club{ margin:8px 0 0; font-size:18px; line-height:24px; min-width:0; overflow-wrap:anywhere; }
+  #view-jornada .jor-reparto{ margin:8px 0 0; font-size:14px; line-height:20px; color:var(--t2); align-self:start; }
+  #view-jornada .jor-hero small{ margin-top:4px; line-height:20px; color:var(--t2); font-size:14px; }
+  /* Los pendientes van un escalón por debajo del marcador: es texto, no cifra. */
+  #view-jornada .jor-pendiente, #view-jornada .jor-completo{
+    display:flex; align-items:center; justify-content:center; min-height:48px;
+    padding:0 4px; font-size:14px; line-height:18px; font-weight:400;
+    color:var(--pend); background:none; border:0; font-family:inherit; text-align:center;
+  }
+  #view-jornada .jor-pendiente{
+    cursor:pointer; text-decoration:underline; text-underline-offset:4px;
+    text-decoration-color:var(--pend-li);
+  }
+  #view-jornada .jor-pendiente:hover{ color:#fff; background:#1a302a; }
+  #view-jornada .jor-hueco{ min-height:0; }
+
+  /* ---------- las ocho comparaciones ---------- */
+  #view-jornada .jor-cats{ padding-top:12px; }
+  #view-jornada .jor-cat-fila{
+    display:block; width:100%; padding:12px 16px; min-height:68px;
+    background:none; border:0; border-radius:8px; color:inherit; font:inherit;
+    cursor:pointer; text-align:left;
+  }
+  #view-jornada .jor-cat-fila:hover{ background:#182e28; }
+  #view-jornada .jor-cat-fila:focus-visible{ outline:2px solid var(--t); outline-offset:-2px; }
+  #view-jornada .jor-cat.abierta .jor-cat-fila{ background:#1a312b; }
+  #view-jornada .jor-vals{
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+    font-size:16px; font-variant-numeric:tabular-nums;
+  }
+  #view-jornada .jor-val{
+    display:flex; align-items:center; gap:8px; font-size:20px; color:var(--t2);
+  }
+  #view-jornada .jor-val.der{ justify-content:flex-end; }
+  #view-jornada .jor-val.izq.gana{ color:var(--izq); font-weight:700; }
+  #view-jornada .jor-val.der.gana{ color:var(--der); font-weight:700; }
+  #view-jornada .jor-tic{ flex:0 0 auto; }
+  /* El chevrón va fuera del cálculo del centro: si contara, la etiqueta se
+     desplazaría a la izquierda y dejaría de estar centrada con el marcador. */
+  #view-jornada .jor-eti{ position:relative; }
+  #view-jornada .jor-chev{
+    position:absolute; left:100%; top:calc(50% - 6px); margin-left:8px;
+    color:var(--t2); transition:transform .15s;
+  }
+  #view-jornada .jor-cat.abierta .jor-chev{ transform:rotate(180deg); }
+  #view-jornada .jor-barra{
+    display:grid; grid-template-columns:var(--ancho-izq, 0%) minmax(0,1fr);
+    height:8px; margin-top:8px; border-radius:4px; overflow:hidden; background:var(--li);
+  }
+  #view-jornada .jor-barra > *{ background:transparent; }
+  #view-jornada .jor-barra:not(.vacia) > :first-child{ background:var(--izq-off); }
+  #view-jornada .jor-barra:not(.vacia) > :last-child{ background:var(--der-off); }
+  #view-jornada .jor-cat:has(.jor-val.izq.gana) .jor-barra:not(.vacia) > :first-child{ background:var(--izq); }
+  #view-jornada .jor-cat:has(.jor-val.der.gana) .jor-barra:not(.vacia) > :last-child{ background:var(--der); }
+
+  #view-jornada .jor-desglose{
+    display:grid; grid-template-columns:1fr 1fr; gap:32px;
+    margin:0 16px 12px; padding:12px 16px; background:#162925; border-radius:8px;
+  }
+  #view-jornada .jor-desglose[hidden]{ display:none; }
+  #view-jornada .jor-aporta{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    width:100%; min-height:48px; padding:0; background:none; border:0;
+    border-bottom:1px solid var(--li); color:inherit; font:inherit; cursor:pointer; text-align:left;
+  }
+  #view-jornada .jor-aporta:last-child{ border-bottom:0; }
+  #view-jornada .jor-aporta:hover span{ text-decoration:underline; }
+  #view-jornada .jor-aporta b{ font-variant-numeric:tabular-nums; }
+  #view-jornada .jor-vacio, #view-jornada .jor-sin{ margin:0; padding:16px 0; color:var(--t2); }
+  #view-jornada .jor-sin{ grid-column:1 / -1; text-align:center; }
+
+  /* ---------- alineaciones y partidos ---------- */
+  #view-jornada .jor-seccion{ margin-top:48px; border-top:1px solid var(--li); padding-top:32px; }
+  #view-jornada .jor-sec-tit{ margin:0 0 24px; font-size:20px; line-height:28px; font-weight:700; }
+  #view-jornada .jor-lados{ display:none; }
+  #view-jornada .jor-campos{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 48px; }
+  #view-jornada .jor-campo{ min-width:0; }
+  #view-jornada .jor-campo-tit{
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    margin:0 0 16px; font-size:16px; font-weight:700;
+  }
+  #view-jornada .jor-campo-tit small{ color:var(--t2); font-weight:400; font-size:14px; }
+  #view-jornada #partidosPliegue > summary{
+    cursor:pointer; font-size:20px; line-height:28px; font-weight:700; min-height:48px;
+    display:flex; align-items:center; gap:8px;
+  }
+  #view-jornada #partidosPliegue > summary:focus-visible{ outline:2px solid var(--t); outline-offset:2px; }
+  #view-jornada #partidosReales{ margin-top:12px; }
+
+  /* ---------- los dos diálogos ---------- */
+  .dlg-simple{
+    width:min(440px, calc(100% - 32px)); max-width:none; max-height:80dvh; padding:0;
+    background:#142521; color:#f4f8f6; border:1px solid #3a514a; border-radius:8px;
+    overscroll-behavior:contain;
+  }
+  .dlg-simple::backdrop{ background:#0009; }
+  body:has(dialog[open]){ overflow:hidden; }
+  .dlg-cab{
+    position:sticky; top:0; display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:20px 24px; background:#142521; border-bottom:1px solid #344844;
+  }
+  .dlg-cab h2{ margin:0; font-size:20px; line-height:26px; }
+  .dlg-cab small{ display:block; margin-top:4px; color:#acbbb6; font-size:14px; }
+  .dlg-cerrar{
+    display:grid; place-items:center; width:48px; height:48px; margin-right:-12px;
+    background:none; border:0; color:inherit; cursor:pointer; border-radius:8px;
+  }
+  .dlg-cerrar:hover{ background:#203730; }
+  .dlg-filas{ padding:0 24px 8px; }
+  .dlg-fila{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    min-height:72px; padding:12px 0;
+  }
+  .dlg-fila + .dlg-fila{ border-top:1px solid #344844; }
+  .dlg-fila small{ display:block; margin-top:4px; color:#acbbb6; font-size:14px; }
+  .dlg-fila time{ white-space:nowrap; color:#c3d1cd; font-size:14px; }
+  .dlg-dato{ min-height:52px; }
+  .dlg-dato span{ color:#acbbb6; }
+
+  /* ---------- anchos intermedios ---------- */
+  @media (max-width:1100px){
+    #view-jornada .jor-layout{ gap:24px; }
+    #view-jornada .jor-hero{ grid-template-columns:minmax(0,1fr) 144px minmax(0,1fr); column-gap:8px; }
+    #view-jornada .jor-marcador{ font-size:40px; gap:8px; }
+    #view-jornada .jor-club{ font-size:16px; }
+    #view-jornada .cruce{ padding-inline:11px; }
+    #view-jornada .cruce-eq{ font-size:15px; }
+    #view-jornada .jor-lista-tit{ padding-inline:12px; }
+    #view-jornada .jor-campos{ gap:0 24px; }
+  }
+
+  /* ---------- una sola columna ---------- */
+  @media (max-width:900px){
+    #view-jornada .jor-titulo{ margin:16px 0; }
+    #view-jornada .jor-titulo h1{ font-size:21px; line-height:28px; }
+    #view-jornada .jor-layout{ display:block; }
+    #view-jornada .jor-lista{ background:none; border:0; padding:0; margin-bottom:16px; }
+    #view-jornada .jor-lista-tit{ display:none; }
+    #view-jornada #cambiarCruce{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      width:100%; min-height:48px; padding:0 16px; border:1px solid #78918a;
+      border-radius:8px; background:var(--f); color:inherit; font:inherit; cursor:pointer;
+    }
+    #view-jornada #cambiarCruce svg{ transition:transform .15s; }
+    #view-jornada #cambiarCruce[aria-expanded=true] svg{ transform:rotate(180deg); }
+    #view-jornada #cambiarCruce[aria-expanded=false] + #jornadaCruces{ display:none; }
+    #view-jornada #jornadaCruces{ padding-top:8px; }
+    #view-jornada .cruce{ padding:12px 16px; gap:8px; }
+    #view-jornada .jor-hero{ grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr); gap:0 4px; padding:8px 0; }
+    #view-jornada svg.escudo.esc-hero-j{ width:40px; height:44px; }
+    #view-jornada .jor-marcador{ font-size:28px; line-height:36px; gap:6px; }
+    #view-jornada .jor-club{ font-size:14px; line-height:18px; align-self:start; }
+    #view-jornada .jor-hero small{ font-size:12px; }
+    #view-jornada .jor-cats{ padding-top:4px; }
+    #view-jornada .jor-cat-fila{ padding:10px 4px; min-height:60px; }
+    #view-jornada .jor-val{ font-size:17px; gap:4px; }
+    #view-jornada .jor-vals{ font-size:14px; }
+    #view-jornada .jor-barra{ height:6px; }
+    #view-jornada .jor-desglose{ margin:0; padding:8px; gap:12px; font-size:13px; }
+    #view-jornada .jor-seccion{ margin-top:32px; padding-top:24px; }
+    #view-jornada .jor-sec-tit{ margin-bottom:8px; }
+    /* En el móvil solo se ve un campo, y se elige cuál. */
+    #view-jornada .jor-lados{ display:flex; gap:16px; margin-bottom:12px; }
+    #view-jornada .jor-lados button{
+      flex:1; min-height:48px; padding:0 4px; background:none; border:0;
+      border-bottom:2px solid transparent; color:var(--t2); font:inherit;
+      font-size:14px; cursor:pointer;
+    }
+    #view-jornada .jor-lados button[aria-selected=true]{ color:var(--ac); border-color:var(--ac); }
+    #view-jornada .jor-campos{ display:block; }
+    #view-jornada .jor-campos[data-lado="0"] .jor-campo.der,
+    #view-jornada .jor-campos[data-lado="1"] .jor-campo.izq{ display:none; }
+    #view-jornada .jor-campo-tit{ display:none; }
+    .dlg-cab{ padding:16px; }
+    .dlg-filas{ padding-inline:16px; }
+  }
+
+  @media (max-width:540px){
+    #view-jornada .jor-hero{ grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr); }
+    #view-jornada .jor-marcador{ font-size:32px; line-height:40px; }
+    #view-jornada .jor-reparto{ font-size:12px; line-height:16px; max-width:90px; }
+    /* «7 jugadores pendientes» no cabe en 390 px: se queda en «7 pendientes». */
+    #view-jornada .jor-larga{ display:none; }
+    #view-jornada .jor-pendiente, #view-jornada .jor-completo{
+      font-size:13px; line-height:17px; padding:0;
+    }
+    #view-jornada .jor-pendiente{ text-underline-offset:2px; }
+  }
+  @media (max-width:365px){
+    #view-jornada .jor-vals{ font-size:13px; }
+    #view-jornada .jor-val{ font-size:15px; gap:2px; }
+  }
+  /* El aviso de «jornada cerrada» no sale en Jornada: ahí no se edita nada,
+     se consulta, y encima del marcador era el primer bloque de la pantalla
+     diciendo algo que no cambia lo que estás mirando. En Inicio y en
+     Alineación sí sale, que es donde importa. */
+  body.vista-jornada #globalBanner .banner-cerrada{ display:none; }
+  #view-jornada .jnav .lbl{ min-width:1.5em; text-align:center; }
+  #view-jornada .jor-barra.con-raya > :last-child{ box-shadow:inset 2px 0 0 var(--f); }
+  /* Quién juega en casa. Desde que cada uno se ve a sí mismo a la izquierda,
+     el sitio ya no lo dice, y en el playoff el local se lleva un plus en cada
+     categoría y gana los empates: hay que poder verlo. */
+  #view-jornada .jor-casa{
+    display:inline-block; font-size:11px; line-height:16px; font-weight:400; vertical-align:2px;
+    color:var(--t2); border:1px solid var(--li); border-radius:4px; padding:0 5px; white-space:nowrap;
+  }
+  /* El apunte de debajo del nombre, por estado. El que no salió va marcado:
+     su cero ya no puede cambiar y eso es distinto de un cero que todavía
+     puede moverse. */
+  #view-jornada .j-club.est-sin-minutos{ color:var(--red-text); }
+  #view-jornada .j-club.est-fuera{ color:var(--t2); text-decoration:line-through; }
+  #view-jornada .j-club.est-jugando{ color:var(--ac); }
+  #view-jornada .j-club.est-pendiente{ color:var(--t2); }

@@ -48,19 +48,28 @@ await p.click('nav.tabs button[data-view="jornada"]');
 await p.waitForSelector('.pl-fila', { state: 'attached' });
 await p.waitForTimeout(700);
 
-// ── EL BOTÓN DE VER LAS DOS ALINEACIONES ──────────────────────────────────
-const boton = await p.$('.lineupsBtn');
-check('el cruce propio ofrece ver las dos alineaciones', !!boton);
-if(boton){
-  await boton.click();
-  await p.waitForTimeout(500);
-  const abierto = await p.evaluate(() =>
-    document.querySelector('.lineupsHolder')?.textContent.replace(/\s+/g, ' ').trim() || '');
-  check('NO se ve el jugador del rival con la jornada abierta',
-    !abierto.includes(rival.jugador), abierto.includes(rival.jugador) ? '¡SE VE!' : 'oculto');
-  check('y se explica por qué, en vez de salir un hueco vacío',
-    /oculta hasta que se cierre/i.test(abierto), abierto.slice(0, 60));
-}
+/* ── LOS DOS CAMPOS ─────────────────────────────────────────────────────
+   Ya no hay botón que abrir: las dos alineaciones se ven solas. Eso hace
+   esta prueba MÁS necesaria, no menos: lo que antes había que ir a buscar
+   ahora sale de entrada. */
+await p.waitForSelector('.jor-campo');
+const campos = await p.evaluate(() => ({
+  cuantos: document.querySelectorAll('.jor-campo').length,
+  texto: document.getElementById('jornadaOnces')?.textContent.replace(/\s+/g, ' ').trim() || '',
+  // Por campo, para poder decir cuál se ha dibujado y cuál no.
+  porCampo: [...document.querySelectorAll('.jor-campo')]
+    .map(c => c.querySelectorAll('.jugador').length)
+}));
+check('el cruce enseña los dos campos', campos.cuantos === 2, campos.cuantos + '');
+check('NO se ve el jugador del rival con la jornada abierta',
+  !campos.texto.includes(rival.jugador),
+  campos.texto.includes(rival.jugador) ? '¡SE VE!' : 'oculto');
+check('y se explica por qué, en vez de dibujar un campo falso',
+  /todavía no se puede ver/i.test(campos.texto), campos.texto.slice(0, 70));
+// Y lo que de verdad importa: del rival no se dibuja ni una camiseta. Un
+// campo a medias sería peor que ninguno, porque parecería su once.
+check('del rival no se dibuja ni una camiseta',
+  campos.porCampo[1] === 0, campos.porCampo.join(' y ') + ' camisetas');
 
 // ── EN NINGUNA PARTE DE LA PÁGINA ─────────────────────────────────────────
 // Si el nombre del rival aparece en cualquier rincón del documento, da igual

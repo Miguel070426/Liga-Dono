@@ -121,8 +121,15 @@ catorce baterías. Probado.
   distintos, no clics** (pulsar tres veces el mismo hueco gasta un cambio), y
   **la pareja sale-entra se guarda en `d.vinculos` por hueco**, porque dos
   onces por sí solos no dicen quién sustituyó a quién.
+  La pantalla de Jornada es `renderJornada` + `heroHtml` /
+  `filaCategoriaHtml` / `campoJornadaHtml`, y la vigila `pruebas/t-jornada.mjs`.
+  Tres cosas que no se tocan sin pensarlo: **el único número grande es el
+  marcador** (los pendientes puestos como dos cifras enfrentadas se leían como
+  un segundo resultado), **un jugador está pendiente si su partido no ha
+  terminado** —cero minutos en un partido acabado es otra cosa—, y **una
+  categoría empatada da un punto a cada uno**, también el 0-0.
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — diecinueve baterías con Playwright contra una base falsa.
+- `pruebas/` — veinte baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 

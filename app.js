@@ -50,7 +50,7 @@ const CATS = [
   {key:'asistencias', label:'Asistencias',       icon:'🎯', h:'ha', a:'aa'},
   {key:'tarjetas',    label:'Tarjetas',          icon:'🟨', h:'ht', a:'at2'},
   {key:'ptsEquipo',   label:'Puntos por equipo', icon:'🏆', h:'hp', a:'ap'},
-  {key:'porteria0',   label:'Portería a 0',      icon:'🧤', h:'h0', a:'a0'},
+  {key:'porteria0',   label:'Portería a cero',   icon:'🧤', h:'h0', a:'a0'},
   {key:'faltas',      label:'Faltas',            icon:'⚠️', h:'hf', a:'af'},
   {key:'minutos',     label:'Minutos jugados',   icon:'⏱️', h:'hmi', a:'ami'},
   {key:'tiros',       label:'Tiros a puerta',    icon:'🥅', h:'hs', a:'as2'}
@@ -637,6 +637,7 @@ function switchView(name){
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
   $('helpBtn').classList.toggle('on', name === 'reglas');
   $('hdrCrest').classList.toggle('on', name === 'cuenta');
+  document.body.classList.toggle('vista-jornada', name === 'jornada');
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   const el = $('view-' + name);
   if(el) el.classList.add('active');
@@ -672,7 +673,7 @@ function renderHeader(){
   const cerrada = S.league.lineups_locked || e.cerrada;
 
   if(cerrada){
-    b.innerHTML = `<div class="banner locked">🔒 <span><strong>Jornada ${j} cerrada.</strong>
+    b.innerHTML = `<div class="banner locked banner-cerrada">🔒 <span><strong>Jornada ${j} cerrada.</strong>
       Las alineaciones ya no se pueden cambiar y se han destapado todos los onces.</span></div>`;
   }else if(cierre){
     // Sin la coletilla de que nadie ve el once de nadie. Es verdad y es
@@ -975,140 +976,10 @@ const TIC_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="tr
   + 'focusable="false"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" '
   + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function dueloLadoHtml(id, lado, esLocal){
-  const m = mgr(id);
-  const duenyo = String(m.owner_name || '').trim();
-  return `<div class="duelo-lado duelo-${lado}">
-    ${ESC.escudoDe(m, { clase:'esc-sm' })}
-    <p class="duelo-club">${esc(m.club_name)}${
-      esLocal ? ' <span class="duelo-casa" title="Juega en casa">casa</span>' : ''}</p>
-    ${duenyo ? `<p class="duelo-duenyo">${esc(duenyo)}</p>` : ''}
-  </div>`;
-}
 
-/* Si has ganado es LA primera pregunta de quien abre esto el lunes, y
-   durante un día la contestó la letra más pequeña del bloque: el marcador
-   iba en blanco para los dos y los colores decían en qué lado estaba cada
-   uno, no quién había ganado. Ahora lo dice una palabra, delante de todo y
-   del color del que gana. Sale solo si consta: sin datos no hay reparto. */
-function repartoLigaHtml(v, izq, der){
-  const a = Number(v.ptsIzq), b = Number(v.ptsDer);
-  if(!Number.isFinite(a) || !Number.isFinite(b)) return '';
-  const puntos = n => `${n} ${n === 1 ? 'punto' : 'puntos'} de liga`;
-  if(a === b)
-    return `<span class="duelo-veredicto">Empate</span> · ${esc(puntos(a))} para cada equipo`;
 
-  const ladoGana = a > b ? 'izq' : 'der';
-  const club = a > b ? izq : der, n = Math.max(a, b);
-  // En tu propio cruce se te habla a ti. En el de los demás, por su nombre.
-  const esMio = !!(S.me && (S.me.id === v.izqId || S.me.id === v.derId));
-  const ganasTu = esMio && S.me.id === (a > b ? v.izqId : v.derId);
-  const veredicto = !esMio ? 'Gana ' + club.club_name : (ganasTu ? 'Ganas' : 'Pierdes');
-  const resto = (!esMio || ganasTu) ? puntos(n) : `${puntos(n)} para ${club.club_name}`;
-  return `<span class="duelo-veredicto v-${ladoGana}">${esc(veredicto)}</span> · ${esc(resto)}`;
-}
 
-function dueloFilaHtml(c, fr, v, izq, der, live){
-  const ancho = live ? anchoIzq(c.va, c.vb) : null;
-  const cifra = x => x === null ? '—' : String(x);
-  const ganaA = live && c.winner === 'a', ganaB = live && c.winner === 'b';
-  const empate = live && c.winner === 'tie';
-  const clase = 'duelo-fila ' + (ganaA ? 'gana-izq' : ganaB ? 'gana-der'
-    : empate ? 'empate' : 'sin-punto');
 
-  // Lo que oye quien no ve la pantalla: la categoría, los dos equipos con su
-  // cifra y a quién va el punto. Una sola vez — todo lo de al lado va con
-  // aria-hidden porque dice exactamente esto mismo.
-  const dicho = [
-    esc(c.label) + '.',
-    `${esc(izq.club_name)}, ${c.va === null ? 'dato pendiente' : c.va}.`,
-    `${esc(der.club_name)}, ${c.vb === null ? 'dato pendiente' : c.vb}.`,
-    !live ? 'Todavía sin datos.'
-      : ganaA ? `Punto para ${esc(izq.club_name)}.`
-      : ganaB ? `Punto para ${esc(der.club_name)}.`
-      : empate ? 'Empate: un punto para cada equipo.'
-      : 'Falta un dato: sin punto adjudicado.'
-  ].join(' ');
-
-  const dentro = `<span class="duelo-dicho">${dicho}</span>
-    <span class="duelo-top" aria-hidden="true">
-      <span class="duelo-g g-izq"><span class="duelo-num">${cifra(c.va)}</span><span
-        class="duelo-hueco">${ganaA ? TIC_SVG : ''}</span></span>
-      <span class="duelo-cat">${live
-        ? '<span class="duelo-flecha" aria-hidden="true"></span>' : ''}${esc(c.label)}</span>
-      <span class="duelo-g g-der"><span class="duelo-hueco">${ganaB ? TIC_SVG : ''}</span><span
-        class="duelo-num">${cifra(c.vb)}</span></span>
-    </span>
-    <span class="duelo-barra${ancho === null ? '' : ' con-valores'}"${
-      ancho === null ? '' : ` style="--ancho-izq:${ancho}"`} aria-hidden="true"><span></span><span></span></span>`;
-
-  // Sin datos no hay nada que abrir, así que la fila no se puede pulsar: una
-  // fila que solo informa no debe parecer un botón.
-  if(!live) return `<li class="${clase}"><div class="duelo-sum">${dentro}</div></li>`;
-  return `<li class="${clase}"><details class="duelo-det">
-    <summary class="duelo-sum">${dentro}</summary>
-    <div class="apo">
-      ${ladoAportantesHtml(fr, v.izqId, c.key)}
-      ${ladoAportantesHtml(fr, v.derId, c.key)}
-    </div>
-  </details></li>`;
-}
-
-function dueloHtml(fr){
-  const live = !!fr.has_data;
-  const v = vistaDelCruce(fr);
-  const izq = mgr(v.izqId), der = mgr(v.derId);
-  /* Arriba va en qué estado está el resultado, no «Jornada N»: el selector
-     está justo encima diciéndolo, y con el aviso de arriba y la chapa de la
-     cabecera salían CUATRO «Jornada 1» en la misma pantalla. Lo que el
-     selector no dice es esto, y no es un adorno: `played` solo es verdadero
-     cuando la jornada ha terminado entera, y hasta entonces los números se
-     mueven. Quien mira el sábado por la noche tiene que saberlo. */
-  const estado = !live ? 'Pendiente de disputarse'
-    : (fr.played ? 'Resultado definitivo' : 'Resultado provisional');
-  // El número del que gana va en el color de su lado. No vuelve el oro de
-  // antes: usa los dos colores que el bloque ya tiene, así el marcador, el
-  // nombre del equipo y sus barras dicen todos lo mismo.
-  const gIzq = live && v.subIzq > v.subDer, gDer = live && v.subDer > v.subIzq;
-  const marcador = live
-    ? `<span class="${gIzq ? 'm-izq' : ''}">${v.subIzq}</span>`
-      + `<span class="duelo-guion">–</span><span class="${gDer ? 'm-der' : ''}">${v.subDer}</span>`
-    : `<span>–</span><span class="duelo-guion">·</span><span>–</span>`;
-  const reparto = live ? repartoLigaHtml(v, izq, der) : '';
-  const dicho = live
-    ? `Resultado por categorías: ${esc(izq.club_name)}, ${v.subIzq}. ${esc(der.club_name)}, ${v.subDer}.`
-    : 'Cruce pendiente de disputarse.';
-
-  return `<section class="duelo">
-    <header class="duelo-cab">
-      <p class="duelo-jornada">${estado}</p>
-      <div class="duelo-marco">
-        ${dueloLadoHtml(v.izqId, 'izq', !v.voltear)}
-        <p class="duelo-marcador"><span class="duelo-dicho">${dicho}</span><span
-          aria-hidden="true">${marcador}</span></p>
-        ${dueloLadoHtml(v.derId, 'der', v.voltear)}
-      </div>
-      ${reparto ? `<p class="duelo-reparto">${reparto}</p>` : ''}
-    </header>
-    <ul class="duelo-lista">${
-      catsFrom(fr, v).map(c => dueloFilaHtml(c, fr, v, izq, der, live)).join('')}</ul>
-  </section>`;
-}
-
-/* La raya que separa los dos trozos de la barra solo se pone si los dos se
-   ven. Con 865-854 cae casi en el centro y hace falta; con 7-0 no hay nada
-   que separar, y con 13-1 taparía justo el trozo pequeño, que es el que hay
-   que poder ver. La regla son dos píxeles por lado, y eso solo se sabe
-   midiendo: el mismo cruce mide distinto en un móvil que en un portátil. */
-function wireDuelo(raiz){
-  (raiz || document).querySelectorAll('.duelo-barra.con-valores').forEach(b => {
-    const ancho = b.getBoundingClientRect().width;
-    const pct = parseFloat(b.style.getPropertyValue('--ancho-izq'));
-    if(!(ancho > 0) || !Number.isFinite(pct)) return;
-    const trozo = ancho * pct / 100;
-    b.classList.toggle('con-raya', trozo > 2 && (ancho - trozo) > 2);
-  });
-}
 
 /* ============================================================
    DE QUÉ JUGADOR SALE CADA CATEGORÍA
@@ -1310,49 +1181,6 @@ function loQueHizo(slot, ps, cs, jornada){
   return t.join(' · ');
 }
 
-function lineupsHtml(fr, lineups){
-  function one(id){
-    const lu = lineups.find(l => l.manager_id === id);
-    const m = mgr(id);
-    if(!lu){
-      return `<div><h3>${esc(m.club_name)}</h3><p class="empty" style="padding:14px;">${
-        jornadaOpen() && !isMine(id)
-          ? 'Oculta hasta que se cierre la jornada.'
-          : 'Sin alineación.'}</p></div>`;
-    }
-    const slots = [...(lu.lineup_slots || [])].sort((a,b) => a.slot - b.slot);
-    const partidos = (S.cache[fr.jornada] || {}).partidos || [];
-    const rows = slots.map(s => {
-      const ps = (S.cache[fr.jornada]?.byPlayer || {})[s.club_player_id] || {};
-      const e = estadoDelJugador(s, ps, partidos);
-      const cs = (S.cache[fr.jornada]?.clubStats || []).find(c => c.club_id === s.club_id);
-      const hizo = loQueHizo(s, ps, cs, fr.jornada);
-      // El apunte va a la derecha, en el hueco donde antes solo había un
-      // guión. Pegado al nombre del club partía la línea en dos con «Atlético
-      // de Madrid» y el móvil de Miguel lo enseñó el 5/12. Aquí no se parte
-      // nunca y además se lee donde se va a mirar: la columna que contesta
-      // «¿qué ha hecho este?».
-      // A la derecha, los minutos: es el dato que dice de un vistazo si tu
-      // hombre jugó. Lo que hizo va en su propia línea, debajo del club.
-      const derecha = ps.minutes
-        ? `${ps.minutes}'`
-        : (e.corto ? `<span class="est-txt">${esc(e.corto)}</span>`
-                   : '<span class="club-tag">—</span>');
-      return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
-        <td><span class="pos-tag pos-${s.pos}">${s.pos}</span></td>
-        <td>${esc(s.player_name || '—')}<br><span class="club-tag">${escudoClub(s.club_id, 'esc-mini')}${esc(clubName(s.club_id) || 'sin club')}${
-          e.largo ? ` · <span class="est-txt">${esc(e.largo)}</span>` : ''}</span>${
-          hizo ? `<br><span class="lu-hizo">${esc(hizo)}</span>` : ''}</td>
-        <td class="est-col">${derecha}</td>
-      </tr>`;
-    }).join('');
-    return `<div><h3>${esc(m.club_name)} <span class="club-tag">· ${esc(formacionBonita(lu.formation))}</span></h3><table>${rows}</table>
-      ${desgloseHtml(fr, id, lu)}</div>`;
-  }
-  // Mismo orden que el marcador: tú a la izquierda en tu propio cruce.
-  const v = vistaDelCruce(fr);
-  return `<div class="lineups-grid">${one(v.izqId)}${one(v.derId)}</div>`;
-}
 
 /* ============================================================
    DE DÓNDE SALE CADA NÚMERO
@@ -1414,70 +1242,6 @@ function aporteDe(slot, ps, cs, jornada){
   };
 }
 
-function desgloseHtml(fr, managerId, lu){
-  if(!fr.has_data) return '';
-  const esLocal = fr.home_id === managerId;
-  const cache = S.cache[fr.jornada] || {};
-  const slots = [...(lu.lineup_slots || [])].sort((a, b) => a.slot - b.slot);
-
-  const suma = {};
-  CATS.forEach(c => suma[c.key] = 0);
-  const partidos = cache.partidos || [];
-  const filas = slots.map(s => {
-    const ps = (cache.byPlayer || {})[s.club_player_id] || {};
-    const cs = (cache.clubStats || []).find(c => c.club_id === s.club_id);
-    // La cuenta sigue saliendo de `played`, igual que en la base de datos. El
-    // estado es solo para contarlo en cristiano.
-    const a = aporteDe(s, ps, cs, fr.jornada);
-    const e = estadoDelJugador(s, ps, partidos);
-    CATS.forEach(c => suma[c.key] += a[c.key]);
-    return `<tr${e.clase ? ` class="est-${e.clase}"` : ''}>
-      <td class="dg-jug"><span class="pos-tag pos-${s.pos}">${s.pos}</span>
-        ${esc(s.player_name || '—')}${(e.largo || e.corto) ? `<br><span class="club-tag est-txt">${esc(e.largo || e.corto)}</span>` : ''}</td>
-      ${CATS.map(c => `<td class="num${a[c.key] ? '' : ' cero'}">${a[c.key] || '·'}</td>`).join('')}
-    </tr>`;
-  }).join('');
-
-  // El total de la casa contra el oficial. Si no cuadra, se dice.
-  const oficial = {};
-  CATS.forEach(c => oficial[c.key] = fr[esLocal ? c.h : c.a] || 0);
-  const descuadres = CATS.filter(c => suma[c.key] !== oficial[c.key]);
-
-  return `<details class="desglose">
-    <summary>Ver de dónde sale cada número</summary>
-    <div style="overflow-x:auto;">
-      <table class="dg">
-        <tr><th>Jugador</th>${CATS.map(c =>
-          `<th class="num" title="${c.label}"><span aria-hidden="true">${c.icon}</span>
-             <span class="dg-th">${esc(c.label.split(' ')[0])}</span></th>`).join('')}</tr>
-        ${filas}
-        <tr class="dg-total"><td>Total</td>${CATS.map(c =>
-          `<td class="num">${suma[c.key]}</td>`).join('')}</tr>
-      </table>
-    </div>
-    ${descuadres.length
-      ? `<p class="warn" style="margin:8px 0 0;font-size:12px;">Este desglose no cuadra con el
-          resultado oficial en: ${descuadres.map(c => esc(c.label)).join(', ')}. Manda el oficial;
-          avisa a la organización.</p>`
-      : `<p class="club-tag" style="margin:8px 0 0;">Estos totales son los que se comparan con los
-          de tu rival: cada categoría ganada vale un subpunto.</p>`}
-    ${!reglaDeMinutos(fr.jornada) ? `<p class="club-tag" style="margin:6px 0 0;">
-      En esta jornada todavía no hacía falta jugar para cobrar los puntos del equipo ni la
-      portería a cero: por eso puede haber un jugador que no jugó y aun así suma. La regla
-      entró en la jornada ${(S.league && S.league.minutos_desde) || 1} y no se aplicó hacia
-      atrás, para no cambiar un resultado ya dado.</p>` : ''}
-  </details>`;
-}
-function wireLineups(root, fr, lineups){
-  const btn = root.querySelector('.lineupsBtn');
-  if(!btn) return;
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    const holder = root.querySelector('.lineupsHolder');
-    if(holder.innerHTML){ holder.innerHTML = ''; btn.textContent = 'Ver las dos alineaciones'; }
-    else { holder.innerHTML = lineupsHtml(fr, lineups); btn.textContent = 'Ocultar alineaciones'; }
-  });
-}
 
 /* ============================================================
    INICIO
@@ -2432,7 +2196,7 @@ const COLS_STATS = [
   { k:'assists', t:'Asist.' },
   { k:'tarjetas',t:'Tarjetas' },
   { k:'ptsEq',   t:'Pts. equipo' },
-  { k:'porteria',t:'Portería a 0' },
+  { k:'porteria',t:'Portería a cero' },
   { k:'fouls',   t:'Faltas' },
   { k:'minutes', t:'Minutos' },
   { k:'shots',   t:'Tiros a puerta' }
@@ -2817,62 +2581,395 @@ async function renderPlantilla(){
 /* ============================================================
    JORNADA
    ============================================================ */
+/* ============================================================
+   JORNADA
+   ============================================================
+   Los cruces a la izquierda y el elegido a la derecha. Antes el tuyo salía
+   arriba y los demás en un acordeón que había que abrir y cerrar para
+   comparar; ahora los tres se ven a la vez y cambiar de uno a otro no mueve
+   nada de sitio.
+
+   El único número grande de la pantalla es el marcador del cruce. Los
+   jugadores que le quedan a cada equipo van debajo, en texto pequeño y
+   separados: puestos como dos cifras enfrentadas se leían como un segundo
+   resultado, y eso fue lo que se descartó al probarlo.                  */
+
+// Quién le queda por jugar a un equipo. Un jugador está pendiente si su club
+// tiene partido en esta jornada y ese partido no ha terminado. Cero minutos
+// en un partido acabado NO es estar pendiente: es no haber jugado.
+function pendientesDe(managerId, cache){
+  const lu = (cache.lineups || []).find(l => l.manager_id === managerId);
+  if(!lu) return null;                       // el once no está a la vista
+  const partidos = cache.partidos || [];
+  if(!partidos.length) return null;          // sin partidos no se sabe nada
+  return [...(lu.lineup_slots || [])]
+    .sort((a, b) => a.slot - b.slot)
+    .map(s => {
+      const p = partidos.find(x => x.local_club === s.club_id || x.visitante_club === s.club_id);
+      return { slot: s, partido: p };
+    })
+    .filter(x => x.partido && !x.partido.excluido && x.partido.estado !== 'Finished')
+    .sort((a, b) => new Date(a.partido.comienza || 0) - new Date(b.partido.comienza || 0));
+}
+
+function cruceFilaHtml(fr, activo){
+  const v = vistaDelCruce(fr);
+  const live = !!fr.has_data;
+  const lado = (id, marcador, color) => {
+    const m = mgr(id);
+    return `<span class="cruce-eq ${color}">${ESC.escudoDe(m, { clase:'esc-cruce' })}
+      <span class="cruce-nom">${esc(m.club_name)}</span>
+      <b class="num">${live ? marcador : '–'}</b></span>`;
+  };
+  return `<button type="button" class="cruce" data-id="${esc(fr.home_id)}"
+      aria-pressed="${activo}">
+    ${lado(v.izqId, v.subIzq, 'izq')}
+    ${lado(v.derId, v.subDer, 'der')}
+  </button>`;
+}
+
+function repartoJornadaHtml(v, izq, der, live){
+  if(!live) return '';
+  const a = Number(v.ptsIzq), b = Number(v.ptsDer);
+  if(!Number.isFinite(a) || !Number.isFinite(b)) return '';
+  const puntos = n => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
+  if(a === b) return `${puntos(a)} cada uno`;
+  const esMio = !!(S.me && (S.me.id === v.izqId || S.me.id === v.derId));
+  const ganaIzq = a > b, club = ganaIzq ? izq : der, n = Math.max(a, b);
+  if(!esMio) return `${puntos(n)} de liga para ${club.club_name}`;
+  const ganasTu = S.me.id === (ganaIzq ? v.izqId : v.derId);
+  return `<span class="${ganaIzq ? 'izq' : 'der'}">${ganasTu ? 'Ganas' : 'Pierdes'} · ${
+    ganasTu ? puntos(n) : '0 puntos'}</span>`;
+}
+
+function heroHtml(fr, v, cache){
+  const live = !!fr.has_data;
+  const izq = mgr(v.izqId), der = mgr(v.derId);
+  const gIzq = live && v.subIzq > v.subDer, gDer = live && v.subDer > v.subIzq;
+  const duenyo = m => String(m.owner_name || '').trim();
+
+  // El enlace de pendientes. Sin pendientes no se subraya ni se puede pulsar:
+  // no hay nada que abrir.
+  const enlace = (id, color) => {
+    const lista = pendientesDe(id, cache);
+    if(lista === null) return '<span class="jor-hueco" aria-hidden="true"></span>';
+    if(!lista.length) return '<span class="jor-completo">Sin pendientes</span>';
+    const n = lista.length;
+    return `<button type="button" class="jor-pendiente ${color}" data-eq="${esc(id)}"
+      aria-haspopup="dialog" aria-label="${esc(mgr(id).club_name)}, ${n} ${
+        n === 1 ? 'jugador pendiente' : 'jugadores pendientes'}">${n}<span
+        class="jor-larga">&nbsp;${n === 1 ? 'jugador' : 'jugadores'}</span>&nbsp;${
+        n === 1 ? 'pendiente' : 'pendientes'}</button>`;
+  };
+  const pIzq = enlace(v.izqId, 'izq'), pDer = enlace(v.derId, 'der');
+  /* La fila entera desaparece cuando no le queda nada por jugar a ninguno de
+     los dos: dejar dos «Sin pendientes» es reservar sitio para contar que no
+     hay nada que contar. Si uno tiene y el otro no, el que no tiene sí lo
+     dice, para que no parezca que falta el dato. */
+  const nIzq = (pendientesDe(v.izqId, cache) || []).length;
+  const nDer = (pendientesDe(v.derId, cache) || []).length;
+  const hayPendientes = nIzq > 0 || nDer > 0;
+
+  return `<div class="jor-hero">
+    ${ESC.escudoDe(izq, { clase:'esc-hero-j' })}
+    <p class="jor-marcador">${live
+      ? `<span class="${gIzq ? 'izq' : ''}">${v.subIzq}</span><span class="jor-raya">–</span><span class="${
+          gDer ? 'der' : ''}">${v.subDer}</span>`
+      : '<span>–</span><span class="jor-raya">·</span><span>–</span>'}</p>
+    ${ESC.escudoDe(der, { clase:'esc-hero-j' })}
+    <h2 class="jor-club izq">${esc(izq.club_name)}${
+      !v.voltear ? ' <span class="jor-casa" title="Juega en casa">casa</span>' : ''}</h2>
+    <p class="jor-reparto">${repartoJornadaHtml(v, izq, der, live)}</p>
+    <h2 class="jor-club der">${esc(der.club_name)}${
+      v.voltear ? ' <span class="jor-casa" title="Juega en casa">casa</span>' : ''}</h2>
+    ${duenyo(izq) || duenyo(der)
+      ? `<small>${esc(duenyo(izq))}</small><span></span><small>${esc(duenyo(der))}</small>` : ''}
+    ${hayPendientes ? pIzq + '<span></span>' + pDer : ''}
+  </div>`;
+}
+
+/* Las ocho comparaciones. El punto lo adjudica la cuenta y lo dice el check;
+   la barra solo cuenta lo apretado que fue. Ganar 18-17 vale lo mismo que
+   ganar 18-0, así que el ancho nunca decide nada. */
+function filaCategoriaHtml(c, fr, v, abierta, live){
+  const ancho = live ? anchoIzq(c.va, c.vb) : null;
+  const cifra = x => x === null ? '—' : String(x);
+  const ganaA = live && c.winner === 'a', ganaB = live && c.winner === 'b';
+  const empate = live && c.winner === 'tie';
+  const tic = '<svg class="jor-tic" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" '
+    + 'focusable="false"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" '
+    + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const izqGana = ganaA || empate, derGana = ganaB || empate;
+  // El nombre accesible resume la fila entera: categoría, los dos equipos con
+  // su cifra y a quién va el punto. Un «5 a 4» sin nombres no dice de quién es
+  // cada número.
+  const dice = x => x === null ? 'dato pendiente' : x;
+  const dicho = `${c.label}. ${mgr(v.izqId).club_name}, ${dice(c.va)}. `
+    + `${mgr(v.derId).club_name}, ${dice(c.vb)}. ` + (!live
+    ? 'Todavía sin datos.'
+    : ganaA ? `Punto para ${mgr(v.izqId).club_name}.`
+    : ganaB ? `Punto para ${mgr(v.derId).club_name}.`
+    : empate ? 'Punto para los dos.' : 'Falta un dato: sin punto adjudicado.');
+
+  return `<div class="jor-cat${abierta ? ' abierta' : ''}">
+    <button type="button" class="jor-cat-fila" data-k="${c.key}"
+      aria-expanded="${abierta}" aria-controls="desg-${c.key}" aria-label="${esc(dicho)}">
+      <span class="jor-vals" aria-hidden="true">
+        <span class="jor-val izq ${izqGana ? 'gana' : ''}">${cifra(c.va)}${izqGana ? tic : ''}</span>
+        <span class="jor-eti">${esc(c.label)}<svg class="jor-chev" width="12" height="12"
+          viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M1 4L6 9 11 4"
+          fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          stroke-linejoin="round"/></svg></span>
+        <span class="jor-val der ${derGana ? 'gana' : ''}">${derGana ? tic : ''}${cifra(c.vb)}</span>
+      </span>
+      <span class="jor-barra${ancho === null ? ' vacia' : ''}"${
+        ancho === null ? '' : ` style="--ancho-izq:${ancho}"`} aria-hidden="true"><span></span><span></span></span>
+    </button>
+    <div class="jor-desglose" id="desg-${c.key}"${abierta ? '' : ' hidden'}></div>
+  </div>`;
+}
+
+// El desglose de una categoría, en dos columnas con la misma orientación que
+// el marcador. Cada nombre abre su ficha.
+function desgloseCategoriaHtml(fr, v, key){
+  const lado = id => {
+    const lista = aportantes(fr, id, key);
+    if(lista === null) return '<p class="jor-vacio">Se verá al cerrarse la jornada.</p>';
+    if(!lista.length) return '<p class="jor-vacio">—</p>';
+    /* La fila es nombre y cifra, como pide el diseño. Pero el número no son
+       goles: es el valor ya ponderado, y el gol de un defensa cuenta 2. Quien
+       ve un 2 habiendo marcado uno piensa que hay un error — lo señaló
+       Pascual en noviembre. Así que la cuenta entera viaja en el nombre
+       accesible y en el título, sin romper la fila. */
+    return lista.map(x => {
+      const cuenta = x.texto ? `${x.slot.player_name}, ${x.valor}. ${x.texto}`
+                             : `${x.slot.player_name}, ${x.valor}`;
+      return `<button type="button" class="jor-aporta" data-p="${esc(x.slot.club_player_id)}"
+        title="${esc(cuenta)}" aria-label="${esc(cuenta + '. Ver su ficha')}"><span>${
+        esc(x.slot.player_name || '—')}</span>
+        <b class="${id === v.izqId ? 'izq' : 'der'}">${x.valor}</b></button>`;
+    }).join('');
+  };
+  const a = lado(v.izqId), b = lado(v.derId);
+  if(/jor-vacio/.test(a) && /jor-vacio/.test(b) && !/Se verá/.test(a + b))
+    return '<p class="jor-sin">Sin aportaciones</p>';
+  return `<div class="jor-dos">${a}</div><div class="jor-dos">${b}</div>`;
+}
+
+/* El campo de consulta: el mismo dibujo que en Alineación pero sin nada que
+   tocar del once. Debajo del nombre, los minutos de la jornada; si su partido
+   no ha terminado, cuándo juega; y si terminó sin que saliera, «No jugó». */
+function campoJornadaHtml(managerId, cache, lado){
+  const lu = (cache.lineups || []).find(l => l.manager_id === managerId);
+  const m = mgr(managerId);
+  if(!lu) return `<article class="jor-campo ${lado}">
+    <h3 class="jor-campo-tit ${lado}"><span>${esc(m.club_name)}</span></h3>
+    <p class="empty">Esta alineación todavía no se puede ver.</p></article>`;
+  const slots = [...(lu.lineup_slots || [])].sort((a, b) => a.slot - b.slot);
+  const partidos = cache.partidos || [];
+  const lineas = LINEAS_CAMPO.map(pos => {
+    const hay = slots.filter(s => s.pos === pos);
+    return `<div class="linea linea-${pos.toLowerCase()}${hay.length >= 5 ? ' apretada' : ''}">${
+      hay.map(s => {
+        const ps = (cache.byPlayer || {})[s.club_player_id] || {};
+        /* El apunte de debajo sale de `estadoDelJugador`, que es la misma
+           cuenta que usa el resto del juego. Distingue tres cosas que se
+           confundían: el que todavía no ha jugado, el que jugó su club y él
+           no salió, y el partido que se está jugando ahora mismo. Los
+           minutos en blanco NO son un cero. */
+        const e = estadoDelJugador(s, ps, partidos);
+        const pie = e.clase ? e.corto : (ps.minutes || 0) + '′';
+        const porque = e.largo ? ` ${e.largo}.` : '';
+        return `<button type="button" class="jugador${
+            e.clase === 'fuera' ? ' sin-partido' : ''}" data-p="${esc(s.club_player_id)}"
+          title="${esc(`${s.player_name} · ${clubName(s.club_id)} · ${pie}.${porque}`)}"
+          aria-label="${esc(`${s.player_name}, ${clubName(s.club_id)}. ${pie}.${porque} Ver su ficha`)}">
+          ${camisetaSvg(s.club_id)}<span class="j-nom">${esc(s.player_name)}</span>
+          <span class="j-club est-${esc(e.clase || 'jugado')}">${esc(pie)}</span></button>`;
+      }).join('')}</div>`;
+  }).join('');
+  return `<article class="jor-campo ${lado}">
+    <h3 class="jor-campo-tit ${lado}"><span>${esc(m.club_name)}</span>
+      <small>${esc(formacionBonita(lu.formation))}</small></h3>
+    <div class="pitch">${cespedSvg()}${lineas}</div></article>`;
+}
+
 async function renderJornada(){
   const seq = newRender();
   const j = clamp(S.viewJornada);
   S.viewJornada = j;
+  const cur = clamp(S.league.current_jornada);
   $('jLabel').textContent = `Jornada ${j}`;
+  // El título ya lo dice el h1 de al lado; repetirlo en la flecha era decir
+  // «Jornada 3» dos veces en la misma línea.
+  $('jNum').textContent = j;
   $('jPrev').disabled = j <= 1;
   $('jNext').disabled = j >= N_JORNADAS;
+  $('jNow').hidden = j === cur;
 
-  const feat = $('jornadaFeatured'), rest = $('jornadaRest');
-  feat.innerHTML = '';
-  rest.innerHTML = loadingHtml();
+  const duelo = $('jornadaDuelo'), lista = $('jornadaCruces'), onces = $('jornadaOnces');
+  duelo.innerHTML = loadingHtml();
   $('partidosReales').innerHTML = loadingHtml();
 
   const d = await jornadaData(j);
   if(stale(seq)) return;
   pintarPartidos('partidosReales', j, d);
-  const mine = S.me ? d.results.find(r => r.home_id === S.me.id || r.away_id === S.me.id) : null;
-  const others = d.results.filter(r => r !== mine);
 
-  if(mine){
-    feat.innerHTML = `<div class="match-featured" id="featMatch">
-      <div class="match-flag">Tu cruce</div>
-      ${dueloHtml(mine)}
-      <div class="lineups-toggle"><button class="lineupsBtn">Ver las dos alineaciones</button></div>
-      <div class="lineupsHolder"></div></div>`;
-    wireDuelo(feat);
-    wireLineups($('featMatch'), mine, d.lineups);
+  const cruces = d.results || [];
+  if(!cruces.length){
+    lista.innerHTML = '';
+    duelo.innerHTML = '<p class="empty">Esta jornada no tiene cruces.</p>';
+    onces.innerHTML = '';
+    $('jEstadoTxt').textContent = '';
+    return;
   }
-  $('restTitle').textContent = mine ? 'Resto de la jornada' : 'Cruces de la jornada';
 
-  rest.innerHTML = others.map((fr,i) => {
-    const live = fr.has_data;
-    const aw = live && fr.sub_home > fr.sub_away, bw = live && fr.sub_away > fr.sub_home;
-    return `<div class="mini-match" data-i="${i}">
-      <div class="mini-head">
-        <div class="t${aw?' w':''}">${esc(mgr(fr.home_id).club_name)}</div>
-        <div class="sc">${live ? fr.sub_home+' - '+fr.sub_away : '– · –'}<small>${live?'subpuntos':'pendiente'}</small></div>
-        <div class="t r${bw?' w':''}">${esc(mgr(fr.away_id).club_name)}</div>
-        <div class="chev">▼</div>
-      </div><div class="mini-body"></div></div>`;
-  }).join('') || '<p class="empty">No hay más cruces.</p>';
+  /* Cuál se enseña. Por defecto el tuyo, que es a lo que entra uno. Si
+     cambias de jornada y el elegido ya no existe, se vuelve al tuyo en vez de
+     quedarse en blanco. */
+  const mio = S.me ? cruces.find(r => r.home_id === S.me.id || r.away_id === S.me.id) : null;
+  let activo = cruces.find(r => r.home_id === S.cruceActivo);
+  if(!activo) activo = mio || cruces[0];
+  S.cruceActivo = activo.home_id;
 
-  rest.querySelectorAll('.mini-match').forEach(card => {
-    card.querySelector('.mini-head').addEventListener('click', () => {
-      const fr = others[+card.dataset.i];
-      const body = card.querySelector('.mini-body');
-      if(card.classList.contains('open')){ card.classList.remove('open'); body.innerHTML = ''; }
-      else{
-        body.innerHTML = dueloHtml(fr)
-          + '<div class="lineups-toggle"><button class="lineupsBtn">Ver las dos alineaciones</button></div><div class="lineupsHolder"></div>';
-        card.classList.add('open');
-        wireDuelo(body);
-        wireLineups(card, fr, d.lineups);
-      }
-    });
+  // El estado deportivo de la jornada, que no es lo mismo que si se puede
+  // editar: una jornada cerrada para alinear puede seguir en curso.
+  const algunoCargado = cruces.some(r => r.has_data);
+  const todoJugado = cruces.length && cruces.every(r => r.played);
+  $('jEstadoTxt').textContent = todoJugado ? 'Finalizada'
+    : (algunoCargado ? 'En curso' : 'Sin empezar');
+
+  lista.innerHTML = cruces.map(fr => cruceFilaHtml(fr, fr.home_id === activo.home_id)).join('');
+
+  const v = vistaDelCruce(activo);
+  const live = !!activo.has_data;
+  const cats = catsFrom(activo, v);
+  duelo.innerHTML = heroHtml(activo, v, d)
+    + `<div class="jor-cats">${cats.map(c =>
+        filaCategoriaHtml(c, activo, v, S.catAbierta === c.key, live)).join('')}</div>`;
+  if(S.catAbierta){
+    const caja = duelo.querySelector('#desg-' + S.catAbierta);
+    if(caja) caja.innerHTML = desgloseCategoriaHtml(activo, v, S.catAbierta);
+  }
+
+  onces.innerHTML = `<h2 class="jor-sec-tit">Alineaciones</h2>
+    <div class="jor-lados" role="tablist" aria-label="Alineación que se ve">
+      ${[v.izqId, v.derId].map((id, k) => {
+        const lu = (d.lineups || []).find(l => l.manager_id === id);
+        return `<button type="button" role="tab" class="${k ? 'der' : 'izq'}"
+          aria-selected="${(S.ladoOnce || 0) === k}" data-lado="${k}">${esc(mgr(id).club_name)}${
+          lu ? ' · ' + esc(formacionBonita(lu.formation)) : ''}</button>`;
+      }).join('')}
+    </div>
+    <div class="jor-campos" data-lado="${S.ladoOnce || 0}">
+      ${campoJornadaHtml(v.izqId, d, 'izq')}
+      ${campoJornadaHtml(v.derId, d, 'der')}
+    </div>`;
+
+  // ---- lo que se puede pulsar ----
+  lista.querySelectorAll('.cruce').forEach(b => b.addEventListener('click', () => {
+    S.cruceActivo = b.dataset.id;
+    S.catAbierta = null;
+    S.ladoOnce = 0;
+    $('cambiarCruce').setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('con-cruces');
+    renderJornada();
+  }));
+
+  rayaDeLasBarras(duelo);
+
+  duelo.querySelectorAll('.jor-cat-fila').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    S.catAbierta = S.catAbierta === k ? null : k;
+    renderJornada();
+    const vuelve = $('jornadaDuelo').querySelector(`.jor-cat-fila[data-k="${k}"]`);
+    if(vuelve) vuelve.focus({ preventScroll: true });
+  }));
+
+  duelo.querySelectorAll('.jor-pendiente').forEach(b =>
+    b.addEventListener('click', () => abrirPendientes(b.dataset.eq, d, b)));
+  duelo.querySelectorAll('.jor-aporta').forEach(b =>
+    b.addEventListener('click', () => abrirFicha(b.dataset.p, d, b)));
+  onces.querySelectorAll('.jugador').forEach(b =>
+    b.addEventListener('click', () => abrirFicha(b.dataset.p, d, b)));
+  onces.querySelectorAll('.jor-lados button').forEach(b => b.addEventListener('click', () => {
+    S.ladoOnce = +b.dataset.lado;
+    onces.querySelector('.jor-campos').dataset.lado = S.ladoOnce;
+    onces.querySelectorAll('.jor-lados button').forEach(x =>
+      x.setAttribute('aria-selected', String(+x.dataset.lado === S.ladoOnce)));
+  }));
+}
+
+/* La raya de 2 px entre los dos trozos de la barra. Solo se pone cuando los
+   dos tienen sitio de verdad: con 12-0 no hay nada que separar y con 13-1
+   taparía justo el trozo pequeño, que es el que hay que poder ver. Y eso solo
+   se sabe midiendo, porque el mismo cruce mide distinto en un móvil que en un
+   portátil. */
+function rayaDeLasBarras(raiz){
+  (raiz || document).querySelectorAll('.jor-barra:not(.vacia)').forEach(b => {
+    const ancho = b.getBoundingClientRect().width;
+    const pct = parseFloat(b.style.getPropertyValue('--ancho-izq'));
+    if(!(ancho > 0) || !Number.isFinite(pct)) return;
+    const trozo = ancho * pct / 100;
+    b.classList.toggle('con-raya', trozo > 2 && (ancho - trozo) > 2);
   });
+}
+
+/* Los dos diálogos de esta pantalla. Los dos devuelven el foco a lo que los
+   abrió y los dos se cierran con Escape, que es lo que hace `<dialog>` solo. */
+function abrirPendientes(managerId, cache, origen){
+  const lista = pendientesDe(managerId, cache) || [];
+  const m = mgr(managerId), dlg = $('dlgPendientes');
+  const n = lista.length;
+  dlg.innerHTML = `<div class="dlg-cab">
+      <div><h2 id="dlgPendTitulo">${esc(m.club_name)}</h2>
+        <small>${n} ${n === 1 ? 'jugador pendiente' : 'jugadores pendientes'}</small></div>
+      <form method="dialog"><button class="dlg-cerrar" aria-label="Cerrar">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+          stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M4 4L16 16M4 16L16 4"/></svg>
+      </button></form></div>
+    <div class="dlg-filas">${lista.map(x => `<div class="dlg-fila">
+      <div><b>${esc(x.slot.player_name || '—')}</b>
+        <small>${esc(x.partido.local)} – ${esc(x.partido.visitante)}</small></div>
+      <time>${esc(cuandoJuega(x.partido))}</time></div>`).join('')}</div>`;
+  dlg.returnValue = '';
+  dlg.showModal();
+  dlg.addEventListener('close', () => origen && origen.focus({ preventScroll: true }), { once: true });
+}
+
+function abrirFicha(playerId, cache, origen){
+  const dlg = $('dlgFicha');
+  const ficha = S.players.find(p => p.id === playerId);
+  // El nombre que se enseña sale del once, que es el que de verdad se alineó.
+  let slot = null;
+  (cache.lineups || []).forEach(l => (l.lineup_slots || []).forEach(s => {
+    if(s.club_player_id === playerId && !slot) slot = s;
+  }));
+  const clubId = slot ? slot.club_id : (ficha ? ficha.club_id : null);
+  const nombre = slot ? slot.player_name : (ficha ? ficha.name : '—');
+  const p = (cache.partidos || []).find(x => x.local_club === clubId || x.visitante_club === clubId);
+  const ps = (cache.byPlayer || {})[playerId] || {};
+  const cs = (cache.clubStats || []).find(c => c.club_id === clubId);
+  const jugado = p && p.estado === 'Finished' && !p.excluido;
+  const aporte = slot && jugado ? aporteDe(slot, ps, cs, S.viewJornada) : null;
+
+  dlg.innerHTML = `<div class="dlg-cab">
+      <div><h2 id="dlgFichaTitulo">${esc(nombre)}</h2><small>${esc(clubName(clubId) || '—')}</small></div>
+      <form method="dialog"><button class="dlg-cerrar" aria-label="Cerrar">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+          stroke-width="1.7" aria-hidden="true" focusable="false"><path d="M4 4L16 16M4 16L16 4"/></svg>
+      </button></form></div>
+    <div class="dlg-filas">
+      ${p ? `<div class="dlg-fila"><b>${esc(p.local)} – ${esc(p.visitante)}</b>
+        <time>${jugado && p.goles_local !== null
+          ? `${p.goles_local}–${p.goles_visitante}` : esc(cuandoJuega(p))}</time></div>`
+        : '<div class="dlg-fila"><b>Sin partido esta jornada</b></div>'}
+      ${aporte ? CATS.map(c => `<div class="dlg-fila dlg-dato"><span>${esc(c.label)}</span>
+        <b class="num">${aporte[c.key]}</b></div>`).join('') : ''}
+    </div>`;
+  dlg.returnValue = '';
+  dlg.showModal();
+  dlg.addEventListener('close', () => origen && origen.focus({ preventScroll: true }), { once: true });
 }
 
 /* ============================================================
@@ -4305,6 +4402,12 @@ $('reglasVolver').addEventListener('click', () => switchView(S.viewPrev || 'inic
 $('jPrev').addEventListener('click', () => { S.viewJornada = clamp(S.viewJornada-1); renderJornada(); });
 $('jNext').addEventListener('click', () => { S.viewJornada = clamp(S.viewJornada+1); renderJornada(); });
 $('jNow').addEventListener('click',  () => { S.viewJornada = clamp(S.league.current_jornada); renderJornada(); });
+// En el móvil la lista de cruces se pliega: si no, antes del marcador hay que
+// pasar por tres enfrentamientos que a lo mejor no te interesan.
+$('cambiarCruce').addEventListener('click', e => {
+  const b = e.currentTarget;
+  b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true');
+});
 
 (async function init(){
   // El pie, desde el primer momento y aunque no hayas entrado. Es justo en la

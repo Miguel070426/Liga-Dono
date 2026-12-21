@@ -77,30 +77,43 @@ const esperado = await sembrar(p);
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="jornada"]');
-await p.waitForSelector('.lineupsBtn');
-await p.click('.lineupsBtn');
+/* Las dos alineaciones se ven solas y cada camiseta abre la ficha del
+   jugador, que es donde están sus ocho categorías de esta jornada. Antes
+   esto se leía de una tabla; la regla que se comprueba es la misma. */
+await p.waitForSelector('.jor-campo .jugador');
 await p.waitForTimeout(600);
-await p.evaluate(() => document.querySelector('.desglose')?.setAttribute('open', ''));
-await p.waitForTimeout(300);
 
-// Lee del desglose la fila de cada jugador: puntos por equipo y portería a 0.
-const filas = await p.evaluate(() => {
-  const out = {};
-  const cabeceras = [...document.querySelectorAll('table.dg th')].map(t => t.textContent.trim());
-  const iEq = cabeceras.findIndex(t => /Puntos/i.test(t));
-  const iP0 = cabeceras.findIndex(t => /Porter/i.test(t));
-  document.querySelectorAll('table.dg tr').forEach(tr => {
-    const jug = tr.querySelector('.dg-jug');
-    if(!jug) return;
-    // El nombre es el texto que va justo detrás de la etiqueta de posición.
-    // Detrás puede venir un <br> con el apunte («no jugó»), que no es nombre.
-    const nombre = (jug.childNodes[1]?.textContent || '').replace(/\s+/g, ' ').trim();
-    const tds = tr.querySelectorAll('td');
-    const val = i => (tds[i]?.textContent.trim() || '').replace('·', '0');
-    out[nombre] = { equipo: val(iEq), porteria: val(iP0) };
+async function fichaDe(pagina, nombre){
+  const abierto = await pagina.evaluate(n => {
+    const j = [...document.querySelectorAll('.jor-campo .jugador')]
+      .find(x => x.querySelector('.j-nom')?.textContent.trim() === n);
+    if(!j) return false;
+    j.click();
+    return true;
+  }, nombre);
+  if(!abierto) return null;
+  await pagina.waitForTimeout(350);
+  const datos = await pagina.evaluate(() => {
+    const out = {};
+    document.querySelectorAll('#dlgFicha .dlg-dato').forEach(f => {
+      out[f.querySelector('span').textContent.trim()] = f.querySelector('b').textContent.trim();
+    });
+    return out;
   });
-  return out;
-});
+  await pagina.evaluate(() => document.getElementById('dlgFicha').close());
+  await pagina.waitForTimeout(200);
+  return { equipo: datos['Puntos por equipo'] ?? '(no está)',
+           porteria: datos['Portería a cero'] ?? '(no está)' };
+}
+
+const nombres = await p.evaluate(() => [...document.querySelectorAll('.jor-campo')][0]
+  ? [...document.querySelectorAll('.jor-campo')][0].querySelectorAll('.j-nom').length : 0);
+const filas = {};
+for(const n of Object.values(esperado)){
+  const r = await fichaDe(p, n);
+  if(r) filas[n] = r;
+}
+
 const f = n => filas[n] || { equipo: '(no está)', porteria: '(no está)' };
 
 // ── EL QUE NO JUGÓ ────────────────────────────────────────────────────────
@@ -132,24 +145,12 @@ check('y también la portería a cero', d20.porteria === '2', '«' + d20.porteri
 // El de 19 minutos no cobra la portería a cero. Si su fila dijera «portería
 // a 0» mientras la categoría le pone un cero, estaríamos diciendo una cosa
 // y contando otra, que es peor que no decir nada.
-const filasOnce = await p.evaluate(() => {
-  const out = {};
-  document.querySelectorAll('.lineupsHolder table:not(.dg) tr').forEach(tr => {
-    const td = tr.querySelector('td:nth-child(2)');
-    if(!td) return;
-    // En la tabla del once el nombre es el primer nodo del td; en la del
-    // desglose va detrás de la etiqueta de posición. No es la misma tabla.
-    const nombre = (td.childNodes[0]?.textContent || '').replace(/\s+/g, ' ').trim();
-    if(nombre) out[nombre] = td.querySelector('.lu-hizo')?.textContent.trim() || '';
-  });
-  return out;
-});
-check('el de 19 minutos NO presume de portería a cero',
-  !/porter/i.test(filasOnce[esperado.diecinueve] || ''),
-  '«' + (filasOnce[esperado.diecinueve] || '(nada)') + '»');
+const f19 = await fichaDe(p, esperado.diecinueve);
+const f20 = await fichaDe(p, esperado.veinte);
+check('el de 19 minutos NO se lleva la portería a cero',
+  f19 && f19.porteria === '0', f19 ? '«' + f19.porteria + '»' : '(no está)');
 check('y el de 20 sí la lleva',
-  /porter/i.test(filasOnce[esperado.veinte] || ''),
-  '«' + (filasOnce[esperado.veinte] || '(nada)') + '»');
+  f20 && Number(f20.porteria) > 0, f20 ? '«' + f20.porteria + '»' : '(no está)');
 
 // ── Y LA CUENTA DEL JUEGO CUADRA CON LA OFICIAL ───────────────────────────
 // Esto es lo que ata las dos mitades: el desglose del juego suma lo mismo que
@@ -185,25 +186,9 @@ await p2.evaluate(() => {
 await fichar(p2, { slot: '1', owner: 'Miguel', club: 'Null City',
                    user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p2.click('nav.tabs button[data-view="jornada"]');
-await p2.waitForSelector('.lineupsBtn');
-await p2.click('.lineupsBtn');
+await p2.waitForSelector('.jor-campo .jugador');
 await p2.waitForTimeout(600);
-await p2.evaluate(() => document.querySelector('.desglose')?.setAttribute('open', ''));
-await p2.waitForTimeout(300);
-const antes = await p2.evaluate(nombre => {
-  const cab = [...document.querySelectorAll('table.dg th')].map(t => t.textContent.trim());
-  const iEq = cab.findIndex(t => /Puntos/i.test(t));
-  const iP0 = cab.findIndex(t => /Porter/i.test(t));
-  for(const tr of document.querySelectorAll('table.dg tr')){
-    const jug = tr.querySelector('.dg-jug');
-    if(!jug) continue;
-    if((jug.childNodes[1]?.textContent || '').replace(/\s+/g, ' ').trim() !== nombre) continue;
-    const tds = tr.querySelectorAll('td');
-    return { equipo: (tds[iEq]?.textContent.trim() || '').replace('·', '0'),
-             porteria: (tds[iP0]?.textContent.trim() || '').replace('·', '0') };
-  }
-  return { equipo: '(no está)', porteria: '(no está)' };
-}, esp2.cero);
+const antes = (await fichaDe(p2, esp2.cero)) || { equipo: '(no está)', porteria: '(no está)' };
 check('antes de su jornada, la regla NO se aplica: el que no jugó sigue cobrando',
   antes.equipo === '3' && antes.porteria === '2',
   'equipo ' + antes.equipo + ', portería ' + antes.porteria);

@@ -46,31 +46,32 @@ const esperado = await p.evaluate(() => {
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="jornada"]');
-await p.waitForSelector('.duelo-fila');
+await p.waitForSelector('.jor-cat');
 await p.waitForTimeout(600);
 
 const v = await p.evaluate(() => {
-  const lados = [...document.querySelectorAll('.duelo-marco .duelo-lado')];
-  const nums = [...document.querySelectorAll('.duelo-marcador span span')]
+  const izqN = document.querySelector('.jor-club.izq');
+  const derN = document.querySelector('.jor-club.der');
+  const nums = [...document.querySelectorAll('.jor-marcador span')]
     .map(n => n.textContent.trim()).filter(t => /^\d+$/.test(t));
-  const fila = [...document.querySelectorAll('.duelo-fila')].find(
-    f => /Goles/.test(f.querySelector('.duelo-cat')?.textContent || ''));
-  const minutos = [...document.querySelectorAll('.duelo-fila')].find(
-    f => /Minutos/.test(f.querySelector('.duelo-cat')?.textContent || ''));
-  const vals = n => [...n.querySelectorAll('.duelo-num')].map(x => x.textContent.trim());
+  const fila = [...document.querySelectorAll('.jor-cat')].find(
+    f => /Goles/.test(f.querySelector('.jor-eti')?.textContent || ''));
+  const minutos = [...document.querySelectorAll('.jor-cat')].find(
+    f => /Minutos/.test(f.querySelector('.jor-eti')?.textContent || ''));
+  const vals = n => [...n.querySelectorAll('.jor-val')].map(x => x.textContent.trim());
   return {
-    izq: lados[0]?.querySelector('.duelo-club')?.textContent.replace(/\s+/g, ' ').trim() || '',
-    der: lados[1]?.querySelector('.duelo-club')?.textContent.replace(/\s+/g, ' ').trim() || '',
-    casaEnIzq: !!lados[0]?.querySelector('.duelo-casa'),
-    casaEnDer: !!lados[1]?.querySelector('.duelo-casa'),
+    izq: izqN?.textContent.replace(/\s+/g, ' ').trim() || '',
+    der: derN?.textContent.replace(/\s+/g, ' ').trim() || '',
+    casaEnIzq: !!izqN?.querySelector('.jor-casa'),
+    casaEnDer: !!derN?.querySelector('.jor-casa'),
     nums,
-    pts: document.querySelector('.duelo-reparto')?.textContent.trim() || '',
+    pts: document.querySelector('.jor-reparto')?.textContent.trim() || '',
     goles: fila ? vals(fila) : [],
     minutos: minutos ? vals(minutos) : [],
     // El check del subpunto también se voltea: si el marcador va volteado y
     // el check no, el punto parecería del otro.
-    ticGoles: fila ? [!!fila.querySelector('.g-izq svg'), !!fila.querySelector('.g-der svg')] : [],
-    ticMin: minutos ? [!!minutos.querySelector('.g-izq svg'), !!minutos.querySelector('.g-der svg')] : []
+    ticGoles: fila ? [!!fila.querySelector('.jor-val.izq .jor-tic'), !!fila.querySelector('.jor-val.der .jor-tic')] : [],
+    ticMin: minutos ? [!!minutos.querySelector('.jor-val.izq .jor-tic'), !!minutos.querySelector('.jor-val.der .jor-tic')] : []
   };
 });
 
@@ -91,7 +92,7 @@ check('los subpuntos se voltean con los nombres',
 // En tu propio cruce se te habla a ti, no por el nombre del club: si el
 // volteo fallara, esto diría «Pierdes» jugando el mismo partido.
 check('y los puntos de liga también, contados desde tu lado',
-  v.pts === 'Ganas · 3 puntos de liga', '«' + v.pts + '»');
+  v.pts === 'Ganas · 3 puntos', '«' + v.pts + '»');
 check('la categoría que pierdes sale a tu lado con TU número',
   v.goles[0] === '1' && v.goles[1] === '3', v.goles.join(' / '));
 check('y la que ganas, igual',
