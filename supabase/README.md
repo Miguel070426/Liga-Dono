@@ -2983,3 +2983,72 @@ La precarga se publicó el 9/12 y la jornada 2 cerró el 12. **Belu y Marta no
 alinearon aquella jornada** y se dio por hecho que no les había dado tiempo o
 no se habían acordado. Es perfectamente posible que lo intentaran y se
 comieran esto. No hay manera de demostrarlo, pero sí de no repetirlo.
+
+## Cinco segundos de tope, y una trampa debajo (19-21/12)
+
+Miguel, el viernes por la noche: «pone sin datos el partido del Valencia y
+Espanyol, que hace ya rato ha acabado». Y era verdad: el partido terminó sobre
+las 18:05 y a las 19:18 el juego seguía diciendo que no había empezado.
+
+La cadena entera, porque ninguna pieza estaba rota por sí sola:
+
+1. El ciclo **sí** lo intentó. Tiene una rama pensada justo para esto: si un
+   partido empezó hace más de dos horas y sigue sin figurar como terminado,
+   refresca el calendario cada media hora. Saltó a las 19:07.
+2. `refrescar_calendario` hace **cuatro llamadas seguidas** —las 380 fechas de
+   la temporada, en páginas de 100— y el cliente HTTP corta a los 5 segundos.
+   Una se retrasó, se cayó el refresco entero, y se perdió además la cuota de
+   las que ya habían salido bien.
+3. Sin refresco, la base seguía creyendo que el Valencia no había empezado. Y
+   el bucle que carga partidos solo mira los que figuran como terminados. Así
+   que no cargó nada, y no por falta de cuota: iban 33 llamadas de 100.
+
+El aviso estaba dado el 15/12 —«ya van cinco veces esta semana, subiría ese
+margen la semana que viene»— y se dejó para después por no parecer urgente.
+Se cumplió en cuatro días, en día de partido. **Un «esto no corre» que se
+cumple en cuatro días no era tal.**
+
+### Y debajo, la trampa
+
+El arreglo obvio era subir el tope, y el primer intento (migración 0068) **no
+servía para nada**:
+
+```sql
+perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
+```
+
+Parece lo que hay que hacer y se escribe sin problema, pero la extensión
+vuelve a poner el tope en cada petición a partir del parámetro
+`http.timeout_msec`, **después** de aplicar lo que hayas puesto a mano. Y ese
+parámetro vale 0, que para ella significa «usa los 5 segundos de serie». La
+línea se escribía y se pisaba acto seguido.
+
+Lo bueno es el parámetro, y va dentro de `app.highlightly`, que es el único
+sitio por el que pasan todas las llamadas:
+
+```sql
+perform set_config('http.timeout_msec', '20000', true);
+```
+
+**Cómo se cazó, que es lo que importa.** Di el 0068 por bueno sin verlo
+funcionar: lo probé a mano, la API respondió rápida, salió bien y lo tomé por
+arreglado. El fallo volvió al día siguiente a las 11:07 con el mismo «5002
+milliseconds» de siempre. Entonces sí se hizo el experimento que lo zanjaba:
+poner `http.timeout_msec` a **1 milisegundo** y mirar qué decía el error. Dijo
+«timed out after 1 milliseconds» aunque el curlopt pedía 20000 — el parámetro
+manda, el curlopt no.
+
+Y la verificación del arreglo se hizo al revés, que es como hay que hacerla:
+dejar el tope en 1 ms **antes** de llamar y comprobar que la llamada sale bien
+igual, porque la función impone sus 20 segundos por encima. Si hubiera hecho
+esto el viernes, no habría habido sábado.
+
+Veinte segundos no es que la API tarde veinte. Es que cuando un día va lenta,
+lo que cuesta pasarse de cinco es perder la jornada entera.
+
+### Lo que queda por mejorar, sin prisa
+
+`refrescar_calendario` se baja las 380 fechas de la temporada para enterarse
+de cómo van diez partidos. Son cuatro llamadas cada vez y es la razón de que
+tarde. Si la API deja pedir una sola ronda, esto baja a una llamada y deja de
+ser frágil. **No se tocó en caliente, con la jornada en juego, y a propósito.**

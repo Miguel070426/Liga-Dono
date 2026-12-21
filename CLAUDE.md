@@ -55,6 +55,22 @@ ejecutándolo, no leyéndolo.
   fuera. Cuando un dato se pueda contrastar con el mundo (el calendario real de
   La Liga, lo que dice él), contrastarlo ahí y no solo con lo que tenemos
   guardado.
+- **Un arreglo no está arreglado hasta que se le ha visto fallar primero.**
+  El 19/12 el juego decía «sin datos» de un partido terminado hacía tres
+  horas: el refresco del calendario corta a los 5 segundos, se pasó, y sin
+  refresco la base no sabía que el partido había acabado. El primer parche
+  —`http_set_curlopt('CURLOPT_TIMEOUT_MS', ...)`— **no hacía nada**: la
+  extensión vuelve a poner el tope en cada petición desde el parámetro
+  `http.timeout_msec`, después de lo que pongas a mano. Lo probé, la API
+  respondió rápida, salió bien y lo di por bueno. Volvió a fallar al día
+  siguiente. Lo zanjó un experimento: poner el tope a **1 milisegundo** y ver
+  que el error decía «1 milliseconds» aunque el curlopt pedía 20000. Y la
+  comprobación buena es la de al revés: dejar el tope en 1 ms antes de llamar
+  y ver que la llamada sale igual. **Si una prueba no puede fallar, no es una
+  prueba.**
+- **Un «esto no corre» que se cumple en cuatro días no era tal.** Ese mismo
+  tope se avisó el 15/12 («ya van cinco veces esta semana, lo subiría la
+  semana que viene») y mordió el 19, en día de partido.
 - **Una prueba que no llega a pulsar el botón no prueba el botón.** El 18/12
   Belu no podía confirmar su alineación: el borrador que se monta con tu once
   anterior nace sin cambios pendientes y sin existir en la base, y confirmar
