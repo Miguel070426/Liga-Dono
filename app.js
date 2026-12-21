@@ -1807,6 +1807,9 @@ async function onceAnterior(j){
     try{ refCache[j] = await DB.onceReferencia(j); }
     catch(err){ refCache[j] = { limite:null, jornada_ref:null, jugadores:[] }; }
   }
+  // El selector lo necesita para saber a quién sustituye el que entra, y allí
+  // no hay jornada a mano.
+  S.refCacheUltimo = refCache[j];
   return refCache[j];
 }
 
@@ -2162,6 +2165,17 @@ function wireSelector(){
     const { i, d } = S.eligiendo;
     const p = S.players.find(x => x.id === b.dataset.p);
     if(!p) return;
+    /* A quién sustituye este jugador. Si el hueco lo ocupaba un titular de tu
+       once anterior, sustituye a ÉSE. Si lo ocupaba alguien que ya era un
+       cambio, hereda su origen: cuando B pasa a C, el que salió sigue siendo
+       A, y es a A a quien devuelve el aspa. Esto es una relación y hay que
+       guardarla cuando ocurre; los dos onces por sí solos no la dicen. */
+    const antes = d.slots[i].club_player_id;
+    d.vinculos = d.vinculos || {};
+    const previos = new Set((S.refCacheUltimo && S.refCacheUltimo.jugadores) || []);
+    if(antes && previos.has(antes)) d.vinculos[i] = antes;
+    else if(!antes) delete d.vinculos[i];
+    // si antes ya era un cambio, d.vinculos[i] se queda como estaba
     d.slots[i].club_id = p.club_id;
     d.slots[i].club_player_id = p.id;
     d.slots[i].player_name = p.name;
@@ -2171,16 +2185,342 @@ function wireSelector(){
   });
 }
 
+/* ============================================================
+   EL CAMPO, LAS CAMISETAS Y LOS CAMBIOS
+   ============================================================
+   La lista por puestos contestaba «a quién tengo» leyendo once filas. El
+   campo lo contesta de un vistazo, porque la posición del jugador ya dice su
+   demarcación: no hacen falta etiquetas de POR/DEF/MED/DEL debajo del nombre.
+
+   Y al lado, lo que la lista no contestaba: a quién has cambiado y cuánto te
+   queda. Antes eso era una chapita con «3 de 7 cambios» y a los nuevos se les
+   ponía la palabra «nuevo»; para saber a quién habías quitado no había nada,
+   había que acordarse.                                                    */
+
+/* Los colores de equipación. La base de datos guarda los veinte clubes pero
+   no de qué color visten, así que la tabla vive aquí, indexada por el nombre
+   real que devuelve `clubs`. Un club que no esté sale con camiseta neutra y
+   su nombre de verdad: el color nunca sustituye al texto. */
+const EQUIPACIONES = {
+  'Alavés':                 { base:'#ffffff', dibujo:'#1964bc', patron:'franjas' },
+  'Athletic Club':          { base:'#ffffff', dibujo:'#d52b1e', patron:'franjas' },
+  'Atlético de Madrid':     { base:'#ffffff', dibujo:'#db293c', patron:'franjas' },
+  'Celta de Vigo':          { base:'#96d3f5', dibujo:'#96d3f5', patron:'lisa' },
+  'Deportivo de La Coruña': { base:'#ffffff', dibujo:'#2978bd', patron:'franjas' },
+  'Elche':                  { base:'#ffffff', dibujo:'#0a8a3c', patron:'franjas' },
+  'Espanyol':               { base:'#ffffff', dibujo:'#2189d2', patron:'franjas' },
+  'FC Barcelona':           { base:'#244892', dibujo:'#ae2041', patron:'franjas' },
+  'Getafe':                 { base:'#2461cc', dibujo:'#2461cc', patron:'lisa' },
+  'Levante':                { base:'#ffffff', dibujo:'#1c3f94', patron:'franjas' },
+  'Málaga':                 { base:'#ffffff', dibujo:'#60b9ee', patron:'franjas' },
+  'Osasuna':                { base:'#ca2336', dibujo:'#ca2336', patron:'lisa' },
+  'Racing de Santander':    { base:'#ffffff', dibujo:'#268853', patron:'franjas' },
+  'Rayo Vallecano':         { base:'#ffffff', dibujo:'#d6273b', patron:'diagonal' },
+  'Real Betis':             { base:'#ffffff', dibujo:'#139b63', patron:'franjas' },
+  'Real Madrid':            { base:'#ffffff', dibujo:'#ffffff', patron:'lisa' },
+  'Real Sociedad':          { base:'#ffffff', dibujo:'#0a4ea2', patron:'franjas' },
+  'Sevilla':                { base:'#fafafa', dibujo:'#fafafa', patron:'lisa' },
+  'Valencia':               { base:'#ffffff', dibujo:'#ffffff', patron:'lisa' },
+  'Villarreal':             { base:'#ffdf32', dibujo:'#ffdf32', patron:'lisa' }
+};
+const EQUIPACION_NEUTRA = { base:'#c3d0cd', dibujo:'#c3d0cd', patron:'lisa' };
+// Por nombre, nunca por un número de orden: un `id === 0` para dibujar el
+// Rayo se rompe el día que cambia el orden de la tabla.
+const equipacionDe = clubId => EQUIPACIONES[clubName(clubId)] || EQUIPACION_NEUTRA;
+
+/* Cada camiseta necesita su propio identificador de recorte: con dos
+   instancias del componente en la misma página, un id repetido hace que la
+   segunda camiseta se recorte con la silueta de la primera. */
+let nCamiseta = 0;
+function camisetaSvg(clubId){
+  const k = equipacionDe(clubId);
+  const uid = 'cam' + (++nCamiseta);
+  const dibujo = k.patron === 'diagonal' ? 'M10 55L53 4'
+               : k.patron === 'franjas'  ? 'M20 0V58M32 0V58M44 0V58' : '';
+  return `<svg class="camiseta" viewBox="0 0 64 58" aria-hidden="true" focusable="false">
+    <defs><clipPath id="${uid}"><path d="M21 3Q32 17 43 3L53 7 63 21 51 29 47 23V56H17V23L13 29 1 21 11 7Z"/></clipPath></defs>
+    <g clip-path="url(#${uid})">
+      <rect width="64" height="58" fill="${k.base}"/>
+      ${dibujo ? `<path d="${dibujo}" stroke="${k.dibujo}" stroke-width="6"/>` : ''}
+      <path d="M20 2Q32 19 44 2M17 53H47" fill="none" stroke="#101c2a" stroke-width="2"/>
+      <path d="M38 17h6v5l-3 2-3-2Z" fill="#f3bd51" stroke="#253233"/>
+    </g></svg>`;
+}
+
+/* El césped. La perspectiva es del terreno y solo del terreno: los jugadores
+   y los textos se dibujan de frente en una capa aparte, porque un nombre
+   inclinado no se lee. Arriba el campo mide el 81 % del ancho y abajo el
+   100 %. */
+function cespedSvg(){
+  const xy = (x, y) => { const t = y / 560, k = 0.81 / (1 - 0.19 * t);
+                         return [300 + (x - 300) * k, y * k]; };
+  const traza = puntos => 'M' + puntos.map(p => xy(p[0], p[1]).join(',')).join('L');
+  const arco = (x, y, r, desde = 0, hasta = 2 * Math.PI) =>
+    traza(Array.from({ length: 61 }, (_, i) => {
+      const a = desde + (hasta - desde) * i / 60;
+      return [x + r * Math.cos(a), y + r * Math.sin(a)];
+    }));
+  let bandas = '';
+  for(let i = 0; i < 12; i++){
+    const y = i * 560 / 12, z = (i + 1) * 560 / 12;
+    bandas += `<path d="${traza([[0,y],[600,y],[600,z],[0,z]])}Z" fill="${
+      i % 2 ? '#21614f' : '#1e5949'}" stroke="#1e5949" stroke-width=".6"/>`;
+  }
+  let lineas = traza([[14,14],[586,14],[586,546],[14,546],[14,14]])
+             + traza([[14,280],[586,280]]) + arco(300, 280, 72);
+  for(const vuelta of [0, 1]){
+    const y = a => vuelta ? 560 - a : a;
+    for(const [x, h] of [[152,100],[228,44]])
+      lineas += traza([[x,y(14)],[x,y(h)],[600-x,y(h)],[600-x,y(14)]]);
+    lineas += arco(300, y(75), 48, vuelta ? -2.59 : 0.55, vuelta ? -0.55 : 2.59)
+            + arco(300, y(75), 2);
+    for(const x of [14, 586]){
+      const a = x === 14 ? 0 : Math.PI / 2;
+      lineas += arco(x, y(14), 12, vuelta ? -a - Math.PI/2 : a, vuelta ? -a : a + Math.PI/2);
+    }
+  }
+  return `<svg class="cesped" viewBox="0 0 600 560" preserveAspectRatio="none"
+    aria-hidden="true" focusable="false">${bandas}<path d="${lineas}" fill="none"
+    stroke="#d0eee4" stroke-opacity=".33" stroke-width="1.5"/></svg>`;
+}
+
+// De arriba abajo: delanteros, centrocampistas, defensas y portero.
+const LINEAS_CAMPO = ['FW', 'MF', 'DF', 'GK'];
+function campoHtml(d, editable, fuera){
+  const lineas = LINEAS_CAMPO.map(pos => {
+    const huecos = d.slots.map((s, i) => ({ s, i })).filter(x => x.s.pos === pos);
+    return `<div class="linea linea-${pos.toLowerCase()}${
+      huecos.length >= 5 ? ' apretada' : ''}">${huecos.map(({ s, i }) => {
+      const puesto = !!s.club_player_id;
+      const club = clubName(s.club_id);
+      const sinClub = puesto && !!(fuera && fuera[s.club_id]);
+      const etiqueta = puesto
+        ? `${POS_LABEL[s.pos].replace(/e?s$/, '')}: ${s.player_name}, ${club}.${
+            editable ? ' Pulsa para cambiarlo.' : ''}`
+        : `${capital(POS_UNO[s.pos])} sin elegir.${editable ? ' Pulsa para elegir jugador.' : ''}`;
+      return `<button type="button" class="jugador${puesto ? '' : ' vacante'}${
+        sinClub ? ' sin-partido' : ''}" data-i="${i}" ${editable ? '' : 'disabled'}
+        aria-label="${esc(etiqueta)}">${puesto
+          ? `${camisetaSvg(s.club_id)}<span class="j-nom">${esc(s.player_name)}</span>
+             <span class="j-club">${esc(club || 'sin club')}</span>`
+          : `<span class="j-mas" aria-hidden="true">+</span>
+             <span class="j-nom">${esc(POS_CORTA[s.pos])}</span>`}</button>`;
+    }).join('')}</div>`;
+  }).join('');
+  return cespedSvg() + lineas;
+}
+const POS_CORTA = { GK:'POR', DF:'DEF', MF:'MED', FW:'DEL' };
+
+/* ---------- QUIÉN SALE Y QUIÉN ENTRA ----------
+   Los conjuntos dicen cuántos cambios llevas, pero no a quién sustituyó cada
+   uno: eso es una relación y hay que guardarla cuando ocurre. `d.vinculos`
+   la guarda por hueco, no por posición en la lista — al reordenar o cambiar
+   de formación, el índice visual deja de significar nada.
+
+   Al abrir la jornada no hay vínculos guardados todavía, así que se empareja
+   por demarcación. Cuando hay varios candidatos de la misma posición el
+   emparejamiento es una suposición, pero lo que hace el aspa —devolver a ese
+   jugador a ese hueco— es correcto en cualquier caso. */
+function parejasDeCambios(d, ref){
+  const anteriores = (ref && ref.jugadores) || [];
+  if(!anteriores.length) return [];
+  const enElOnce = new Set(d.slots.map(s => s.club_player_id).filter(Boolean));
+  const ausentes = anteriores.filter(id => !enElOnce.has(id));
+  const entrantes = d.slots.map((s, i) => ({ s, i }))
+    .filter(x => x.s.club_player_id && !anteriores.includes(x.s.club_player_id));
+  const libres = ausentes.slice();
+  const parejas = [];
+  d.vinculos = d.vinculos || {};
+  // Primero los que ya tienen vínculo guardado: ésos no son una suposición.
+  for(const x of entrantes){
+    const guardado = d.vinculos[x.i];
+    const k = guardado ? libres.indexOf(guardado) : -1;
+    if(k >= 0) parejas.push({ sale: libres.splice(k, 1)[0], entra: x.s, hueco: x.i });
+  }
+  // Y los demás, por demarcación.
+  for(const x of entrantes){
+    if(parejas.some(p => p.hueco === x.i)) continue;
+    let k = libres.findIndex(id => (S.players.find(p => p.id === id) || {}).pos === x.s.pos);
+    if(k < 0) k = 0;
+    parejas.push({ sale: libres.length ? libres.splice(k, 1)[0] : null,
+                   entra: x.s, hueco: x.i });
+  }
+  // Y los huecos vacíos de un titular que ya no está: también son una baja.
+  for(const id of libres) parejas.push({ sale: id, entra: null, hueco: null });
+  return parejas.sort((a, b) => (a.hueco ?? 99) - (b.hueco ?? 99));
+}
+
+const fichaDe = id => S.players.find(p => p.id === id) || null;
+
+function cambiosHtml(d, ref, editable, v, restantes, hayLimite){
+  const parejas = parejasDeCambios(d, ref);
+  const cuenta = hayLimite
+    ? (restantes === 1 ? 'Queda 1 cambio' : `Quedan ${Math.max(restantes, 0)} cambios`)
+    : 'Primer once';
+  /* Cuántos llevas puestos. Solo cuando dice algo: con el once completo y el
+     límite en marcha, «11 de 11» es ruido al lado de «quedan 2 cambios». En
+     el primer once, en cambio, es lo único que mide el avance. */
+  const puestos = d.slots.filter(s => s.club_player_id).length;
+  const progreso = (!hayLimite || puestos < 11)
+    ? `<span class="cambios-progreso">${puestos} de 11 jugadores</span>` : '';
+  const nombre = (nom, club, fuerte) => `<b class="${fuerte ? 'entra' : 'sale'}">${
+    esc(nom)}<small>${esc(club || '—')}</small></b>`;
+  const flecha = '<span class="flecha" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>';
+  const aspa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+    + '<path d="M5 5L19 19M19 5L5 19"/></svg>';
+
+  const filas = parejas.map(pr => {
+    const f = fichaDe(pr.sale);
+    const titulo = f ? `Deshacer cambio. Recuperar a ${f.name}` : '';
+    return `<div class="pareja">
+      ${f ? nombre(f.name, clubName(f.club_id), false) : '<b class="sale">—</b>'}
+      ${flecha}
+      ${pr.entra
+        ? nombre(pr.entra.player_name, clubName(pr.entra.club_id), true)
+        : `<b class="entra vacia">${esc(capital(POS_UNO[(d.slots[pr.hueco] || {}).pos] || 'hueco'))} libre</b>`}
+      ${editable && f
+        ? `<button type="button" class="deshacer" data-sale="${esc(pr.sale)}" data-hueco="${
+            pr.hueco == null ? '' : pr.hueco}" title="${esc(titulo)}" aria-label="${esc(titulo)}">${aspa}</button>`
+        : '<span></span>'}
+    </div>`;
+  }).join('');
+
+  const sinCambios = !parejas.length;
+  return `<div class="cambios-cuenta" aria-live="polite"><span class="cambios-n">${
+      esc(cuenta)}</span>${progreso}</div>
+    ${sinCambios
+      ? `<p class="cambios-vacio">${hayLimite
+          ? 'Sin cambios respecto a la jornada ' + ref.jornada_ref : 'Elige tus once jugadores.'}</p>`
+      : `<div class="pareja cabeceras"><span>Sale</span><span></span><span>Entra</span><span></span></div>${filas}`}
+    <div class="once-confirmar">${confirmarHtml(d, editable, v, restantes)}</div>
+    <div class="once-nota" role="status" id="onceNota"></div>`;
+}
+
+function confirmarHtml(d, editable, v, restantes){
+  if(!editable) return d.confirmed
+    ? '<div class="once-estado">Alineación confirmada</div>'
+    : '<div class="once-estado apagado">Esta jornada ya no se puede editar.</div>';
+  if(restantes !== null && restantes < 0)
+    return `<p class="once-aviso">Estás cambiando ${-restantes} jugadores de más. Recupera
+      a alguno de los que salen antes de confirmar.</p>`;
+  if(d.confirmed && !d.dirty)
+    return `<div class="once-estado">Alineación confirmada</div>
+      <button type="button" class="link" id="editLineup">Editar alineación</button>
+      <span class="save-state" id="saveState" hidden></span>`;
+  return `<button type="button" class="primary" id="confirmLineup">Confirmar alineación</button>
+    <span class="save-state" id="saveState"></span>`;
+}
+
+/* ---------- LAS OCHO CATEGORÍAS, JUGADOR A JUGADOR ----------
+   Dos de las ocho no se pueden enseñar y conviene decir por qué en vez de
+   inventarse un número: **puntos por equipo y portería a cero son del club,
+   no del jugador**, y del histórico de los clubes no se guarda nada. Salen
+   como raya para todos, igual que cualquier otro dato que no tenemos.
+
+   Las tarjetas sí son del jugador, pero el valor de la categoría no son las
+   cartulinas: una roja cuenta por tres. Se enseña el valor del juego y el
+   desglose va en el título, con las mismas palabras que el desglose de la
+   pantalla de Jornada. */
+const COLS_STATS = [
+  { k:'nombre',  t:'Jugador' },
+  { k:'rival',   t:'Rival' },
+  { k:'partidos',t:'PJ' },
+  { k:'goals',   t:'Goles' },
+  { k:'assists', t:'Asist.' },
+  { k:'tarjetas',t:'Tarjetas' },
+  { k:'ptsEq',   t:'Pts. equipo' },
+  { k:'porteria',t:'Portería a 0' },
+  { k:'fouls',   t:'Faltas' },
+  { k:'minutes', t:'Minutos' },
+  { k:'shots',   t:'Tiros a puerta' }
+];
+
+function filaStats(s, cruces){
+  const t = S.temporada[s.club_player_id] || null;
+  const c = cruces[s.club_id];
+  const n = x => (t && Number.isFinite(Number(x)) && Number(x) !== 0) || x === 0 ? Number(x) : null;
+  const amar = t ? Number(t.yellow || 0) : null, roja = t ? Number(t.red || 0) : null;
+  return {
+    id: s.club_player_id,
+    hueco: s.i,
+    nombre: s.player_name,
+    club: clubName(s.club_id),
+    rival: c && c.rival ? nombreCorto(clubName(c.rival)) : null,
+    partidos: t ? n(t.partidos) : null,
+    goals:    t ? n(t.goals)   : null,
+    assists:  t ? n(t.assists) : null,
+    tarjetas: t ? (amar + roja * 3) || 0 : null,
+    detalleTarjetas: t ? [amar ? `${amar} amarilla${amar === 1 ? '' : 's'}` : '',
+                          roja ? `${roja} roja${roja === 1 ? '' : 's'} × 3` : '']
+                          .filter(Boolean).join(' · ') : '',
+    ptsEq: null,       // del club, no del jugador: no hay histórico
+    porteria: null,    // ídem
+    fouls:   t ? n(t.fouls)   : null,
+    minutes: t ? n(t.minutes) : null,
+    shots:   t ? n(t.shots)   : null
+  };
+}
+
+function statsOnceHtml(d, cruces, editable){
+  const filas = d.slots.map((s, i) => ({ ...s, i }))
+    .filter(s => s.club_player_id).map(s => filaStats(s, cruces));
+  if(!filas.length) return '';
+  const orden = S.ordenStats || { k:null, dir:-1 };
+  if(orden.k){
+    const num = COLS_STATS.findIndex(c => c.k === orden.k) >= 2;
+    filas.sort((a, b) => {
+      const x = a[orden.k], y = b[orden.k];
+      // Lo que falta siempre al final, se ordene en el sentido que se ordene.
+      if(x == null) return y == null ? 0 : 1;
+      if(y == null) return -1;
+      return num ? orden.dir * (x - y) : orden.dir * String(x).localeCompare(String(y), 'es');
+    });
+  }
+  const vacio = '<span class="sin-dato" aria-label="sin dato">—</span>';
+  const celda = (f, c) => {
+    if(c.k === 'nombre') return `<button type="button" class="stat-nom" data-i="${f.hueco}"${
+      editable ? '' : ' disabled'}>${esc(f.nombre)}</button>`;
+    const x = f[c.k];
+    if(x == null) return vacio;
+    if(c.k === 'tarjetas' && f.detalleTarjetas)
+      return `<span title="${esc(f.detalleTarjetas)}">${x}</span>`;
+    return String(x);
+  };
+  const cabecera = COLS_STATS.map(c => {
+    const hay = c.k === 'nombre' || filas.some(f => f[c.k] != null);
+    const activa = orden.k === c.k;
+    const flecha = activa ? (orden.dir === 1 ? ' ↑' : ' ↓') : '';
+    return `<th scope="col"${activa ? ` aria-sort="${orden.dir === 1 ? 'ascending' : 'descending'}"` : ''}>${
+      hay && c.k !== 'nombre' && c.k !== 'rival'
+        ? `<button type="button" class="stat-orden" data-k="${c.k}">${esc(c.t)}${flecha}</button>`
+        : esc(c.t)}</th>`;
+  }).join('');
+  return `<div class="datos-cab"><h2>Estadísticas del once</h2>
+      <span class="datos-periodo">Acumulado de temporada</span></div>
+    <div class="tabla-caja" tabindex="0" role="group" aria-label="Estadísticas del once, se desplaza de lado">
+      <table class="tabla-once"><thead><tr>${cabecera}</tr></thead><tbody>${
+      filas.map(f => `<tr>${COLS_STATS.map(c =>
+        `<td${c.k === 'nombre' ? ' class="col-nom"' : (c.k === 'rival' ? ' class="col-rival"' : '')}>${
+          celda(f, c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="datos-nota">Puntos por equipo y portería a cero son del club, no del jugador,
+      y de los clubes no se guarda histórico: por eso van con raya. El resto es lo que llevas
+      de temporada.</p>`;
+}
+
 async function renderPlantilla(){
   const seq = newRender();
-  const head = $('plantillaHead'), el = $('plantillaEditor');
+  const head = $('plantillaHead'), avisos = $('plantillaAvisos');
+  const layout = $('plantillaOnce'), stats = $('plantillaStats');
   if(!S.me){
     head.innerHTML = '<div class="card"><p class="empty">Esta cuenta no tiene plaza de manager.</p></div>';
-    el.innerHTML = '';
-    $('plantillaPartidos').innerHTML = '';
+    avisos.innerHTML = ''; layout.hidden = true;
+    stats.innerHTML = ''; $('plantillaPartidos').innerHTML = '';
     return;
   }
-  el.innerHTML = loadingHtml();
+  layout.hidden = false;
   const j = S.plantillaJornada;
   const cur = clamp(S.league.current_jornada);
   const d = await ensureDraft();
@@ -2204,26 +2544,23 @@ async function renderPlantilla(){
 
   const badge = d.confirmed ? '<span class="badge win">Confirmada</span>'
     : (d.slots.some(s => s.club_player_id) ? '<span class="badge draw">Sin confirmar</span>' : '<span class="badge soft">Vacía</span>');
-  head.innerHTML = `<div class="card" style="padding:16px 18px;">
-    <div class="flex-between" style="flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:14px;min-width:0;">
-        ${ESC.escudoDe(S.me, { clase:'esc-sm' })}
-        <div><div style="font-size:17px;text-transform:uppercase;letter-spacing:.5px;">${esc(S.me.club_name)}</div>
-          <div class="club-tag">${esc(S.me.owner_name || '—')} · ${
-            editable ? 'jornada abierta' : (j === cur ? 'jornada cerrada' : 'jornada ya pasada')}</div></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;">${badge}
+  head.innerHTML = `<div class="once-barra">
+      <div class="once-quien">${ESC.escudoDe(S.me, { clase:'esc-sm' })}
+        <span class="club-tag">${esc(S.me.owner_name || '—')} · ${
+          editable ? 'jornada abierta' : (j === cur ? 'jornada cerrada' : 'jornada ya pasada')}</span></div>
+      <div class="once-nav">${badge}
         <div class="jnav">
           <button id="pPrev" aria-label="Jornada anterior" ${j<=1?'disabled':''}><span aria-hidden="true">‹</span></button>
           <span class="lbl">Jornada ${j}</span>
           <button id="pNext" aria-label="Jornada siguiente" ${j>=N_JORNADAS?'disabled':''}><span aria-hidden="true">›</span></button>
         </div></div>
-    </div></div>`;
+    </div>`;
   $('pPrev').addEventListener('click', () => { S.plantillaJornada = clamp(j-1); S.draft = null; renderPlantilla(); });
   $('pNext').addEventListener('click', () => { S.plantillaJornada = clamp(j+1); S.draft = null; renderPlantilla(); });
 
   if(!editable && !d.slots.some(s => s.club_player_id)){
-    el.innerHTML = `<p class="empty">No alineaste en esta jornada.</p>`;
+    avisos.innerHTML = '<p class="empty">No alineaste en esta jornada.</p>';
+    layout.hidden = true; stats.innerHTML = '';
     return;
   }
 
@@ -2233,53 +2570,10 @@ async function renderPlantilla(){
   const fuera = {};
   ((j === clamp(S.league.current_jornada) && S.jEstado && S.jEstado.clubes_fuera) || [])
     .forEach(c => { fuera[c.club_id] = c.motivo || 'fuera de esta jornada'; });
+  const cruces = cruceDeLaJornada(partidosCache[j]);
+  const muertos = d.slots.filter(s => s.club_id && fuera[s.club_id]);
 
-  // Cuántos clubes distintos llevas. Es el contador de la barra de arriba.
-  const clubesUsados = new Set(d.slots.filter(s => s.club_id).map(s => s.club_id));
-  const puestos = d.slots.filter(s => s.club_player_id).length;
-
-  /* Cada hueco es un botón que abre la lista, no dos desplegables encadenados.
-
-     Antes había que elegir **primero el club** y solo entonces se desbloqueaba
-     el de jugador. Eso obliga a acordarse de dónde juega cada uno, y nadie se
-     acuerda: sabes que quieres a Laporte, no que juega en el Athletic. Ahora
-     se busca por nombre y el club es un filtro opcional dentro de la lista.
-
-     El botón enseña ya elegido lo que hacía falta abrir un desplegable para
-     ver: escudo, jugador, club y lo que lleva hecho. */
-  let blocks = '', lastPos = null;
-  d.slots.forEach((s, i) => {
-    if(s.pos !== lastPos){
-      if(lastPos !== null) blocks += '</div>';
-      blocks += `<div class="lineup-block"><div class="lineup-block-h">${POS_LABEL[s.pos]}</div>`;
-      lastPos = s.pos;
-    }
-    const esCambio = hayLimite && s.club_player_id && !anteriores.has(s.club_player_id);
-    const puesto = !!s.club_player_id;
-    // Un elegido que ya no está en su club se sigue enseñando, con el motivo:
-    // si desapareciera, tu once parecería vacío sin que lo hayas tocado.
-    const fuera = puesto && !S.players.some(p => p.id === s.club_player_id && p.activo !== false);
-    blocks += `<div class="lineup-row${esCambio ? ' es-cambio' : ''}">
-      <button type="button" class="slotPick${puesto ? '' : ' vacio'}" data-i="${i}" ${editable ? '' : 'disabled'}
-        aria-label="${POS_UNO[s.pos]}${puesto ? ': ' + esc(s.player_name) + '. Pulsa para cambiarlo' : ': sin elegir. Pulsa para elegir jugador'}">
-        <span class="esc-hueco">${escudoClub(s.club_id, 'esc-fila')}</span>
-        <span class="pick-txt">${puesto
-          ? `<span class="pick-nom">${esc(s.player_name)}${
-               esCambio ? ' <span class="chip-cambio" title="Cuenta como cambio">nuevo</span>' : ''}</span>
-             <span class="pick-sub">${esc(clubName(s.club_id) || 'sin club')}${
-               fuera ? ' · ya no está en el club' : ''}</span>
-             <span class="pick-nums">${lineaTemporada(s.club_player_id)}</span>`
-          : `<span class="pick-nom vacio">Elegir ${POS_UNO[s.pos]}</span>`}</span>
-        ${editable && puesto ? '<span class="pick-cambiar">Cambiar</span>' : ''}
-      </button>
-      ${puesto && editable
-        ? `<button type="button" class="slotClear" data-i="${i}" title="Quitar" aria-label="Quitar a ${esc(s.player_name)}">×</button>`
-        : '<span class="slotClear-hueco" aria-hidden="true"></span>'}
-    </div>`;
-  });
-  if(lastPos !== null) blocks += '</div>';
-
-  el.innerHTML = `
+  avisos.innerHTML = `
     ${editable ? '' : '<div class="banner locked">🔒 Esta jornada no se puede editar. Solo consulta.</div>'}
     ${d.simulada ? `<div class="banner warnb">🎲 <strong>Este once no lo has puesto tú.</strong> Lo dejó el simulador
       de la organización para probar el juego. Cámbialo a tu gusto${editable ? ' y al guardar pasa a ser tuyo' : ''}.</div>` : ''}
@@ -2290,62 +2584,72 @@ async function renderPlantilla(){
             : `Faltan ${d.desdeAnterior.faltan} por rellenar: esos jugadores ya no están en su club.`)
         : 'Están los once.'} Todavía no está guardado: repásalo, cámbialo a tu gusto y dale a
       confirmar.</span></div>` : ''}
-    <div class="toolbar">
-      <label style="margin:0;" for="formSel">Formación</label>
-      <select id="formSel" style="max-width:150px;" ${editable?'':'disabled'}>
-        ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f===d.formation?'selected':''}>${formacionBonita(f)}</option>`).join('')}
-      </select>
-      <span class="pill${puestos === 11 ? ' ok' : ''}">${puestos} de 11 jugadores</span>
-      ${hayLimite ? `<span class="pill ${restantes < 0 ? 'warn' : ''}" id="pillCambios">${
-        restantes < 0
-          ? `Te pasas por ${-restantes}`
-          : `${cambiados.length} de ${ref.limite} cambios`}</span>` : ''}
-    </div>
-    <p class="club-tag" style="margin:-8px 0 14px;">Máximo un jugador por club.</p>
-    ${hayLimite ? `<p class="club-tag" style="margin:-6px 0 12px;">
-      Puedes cambiar ${ref.limite} jugadores respecto a tu once de la jornada
-      ${ref.jornada_ref}: al menos ${11 - ref.limite} tienen que repetir.
-      Los nuevos van marcados.</p>` : ''}
-    ${blocks}
-    <div style="margin-top:10px;">${
-      restantes !== null && restantes < 0
-        ? `<span class="warn">Estás cambiando ${cambiados.length} jugadores y el máximo son
-             ${ref.limite}. Quita ${-restantes} de los marcados como nuevos, o vuelve a poner
-             a alguno de tu once de la jornada ${ref.jornada_ref}.</span>`
-      : (v.valid
-        // Confirmada ya lo dice el aviso verde de abajo. «Válida» encima de
-        // «confirmada» son dos frases para una sola cosa.
-        ? (d.confirmed && !d.dirty ? '' : '<span class="ok">Alineación válida ✓</span>')
-        : `<span class="warn">${v.errors.join('<br>')}</span>`)}</div>
-    ${(() => {
-      // Un once puede ser legal y aun así llevar jugadores que no van a
-      // puntuar, porque su club se ha salido de la jornada. «Legal ✓» a
-      // secas se leería como «todo en orden», y no lo está.
-      const muertos = d.slots.filter(s => s.club_id && fuera[s.club_id]);
-      return muertos.length ? `<div class="warn" style="margin-top:6px;">
-        ${muertos.length === 1 ? 'Un jugador tuyo no puntuará' : muertos.length + ' jugadores tuyos no puntuarán'}
-        esta jornada: ${muertos.map(s => esc(clubName(s.club_id))).join(', ')}
-        ${muertos.length === 1 ? 'está' : 'están'} fuera. Cámbia${muertos.length === 1 ? 'lo' : 'los'} si puedes.</div>` : '';
-    })()}
-    ${editable ? (d.confirmed && !d.dirty
-      /* Confirmada y sin tocar: un aviso verde y una salida para editar. Lo
-         que había antes eran dos botones y un estado de guardado en la misma
-         línea, tres cosas diciendo lo mismo a la vez. */
-      ? `<div class="confirmada"><span class="tic" aria-hidden="true">✓</span>
-           <strong>Alineación confirmada</strong></div>
-         <div style="margin-top:12px;"><button class="btn ghost" id="editLineup">Editar alineación</button></div>
-         <span class="save-state" id="saveState" hidden></span>`
-      /* Y si no, un solo botón. Guardar por separado se quitó a propósito: no
-         se guardan onces a medias, o están los once o no hay nada que
-         guardar, así que el paso intermedio solo servía para que alguien
-         pulsara el botón equivocado. */
-      : `<div style="margin-top:16px;">
-           <button class="btn" id="confirmLineup" ${v.valid ? '' : 'disabled'}>Confirmar alineación</button>
-           <span class="save-state" id="saveState">${v.valid ? '' : 'Te faltan jugadores'}</span>
-         </div>
-         <p class="club-tag" style="margin-top:12px;">Confirmar guarda tu once y le dice a la organización que es el definitivo. Puedes cambiarlo hasta que empiece la jornada.</p>`) : ''}`;
+    ${muertos.length ? `<div class="banner warnb">⚠️ <span>${
+      muertos.length === 1 ? 'Un jugador tuyo no puntuará' : muertos.length + ' jugadores tuyos no puntuarán'}
+      esta jornada: ${muertos.map(s => esc(clubName(s.club_id))).join(', ')}
+      ${muertos.length === 1 ? 'está' : 'están'} fuera.</span></div>` : ''}`;
+
+  $('onceEquipo').textContent = S.me.club_name;
+  $('onceControles').innerHTML = editable
+    ? `<label for="formSel">Formación</label>
+       <select id="formSel">${Object.keys(FORMATIONS).map(f =>
+         `<option value="${f}" ${f===d.formation?'selected':''}>${formacionBonita(f)}</option>`).join('')}</select>`
+    : `<span class="once-formacion">Formación ${esc(formacionBonita(d.formation))}</span>`;
+  $('oncePitch').innerHTML = campoHtml(d, editable, fuera);
+  $('onceCambios').innerHTML = cambiosHtml(d, ref, editable, v, restantes, hayLimite);
+  stats.innerHTML = statsOnceHtml(d, cruces, editable);
+
+  const nota = $('onceNota');
+  if(nota && editable){
+    const faltan = d.slots.filter(s => !s.club_player_id).length;
+    nota.textContent = faltan
+      ? (faltan === 1 ? 'Falta 1 jugador por elegir.' : `Faltan ${faltan} jugadores por elegir.`)
+      : (v.valid ? '' : v.errors.join(' '));
+  }
+
+  // Abrir un jugador: desde la camiseta y desde su fila de la tabla. El mismo
+  // hueco, el mismo selector y el mismo borrador — por índice de hueco, nunca
+  // por el texto que se ve.
+  const abrir = i => abrirSelector(i, d, fuera, cruces);
+  layout.querySelectorAll('.jugador').forEach(b =>
+    b.addEventListener('click', () => abrir(+b.dataset.i)));
+  stats.querySelectorAll('.stat-nom').forEach(b =>
+    b.addEventListener('click', () => abrir(+b.dataset.i)));
+  stats.querySelectorAll('.stat-orden').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k, o = S.ordenStats || {};
+    S.ordenStats = { k, dir: o.k === k ? -o.dir : -1 };
+    renderPlantilla();
+  }));
 
   if(!editable) return;
+
+  /* El aspa devuelve al que salía y retira solo al que había entrado en su
+     hueco. No toca el resto de cambios, aunque sean posteriores. */
+  $('onceCambios').querySelectorAll('.deshacer').forEach(b => b.addEventListener('click', () => {
+    const sale = b.dataset.sale, hueco = b.dataset.hueco === '' ? null : +b.dataset.hueco;
+    const f = fichaDe(sale);
+    if(!f) return;
+    // Recuperarlo no puede dejar dos jugadores del mismo club.
+    const choque = d.slots.find((s, k) => k !== hueco && s.club_id === f.club_id);
+    if(choque){
+      toast(`${f.name} juega en el ${clubName(f.club_id)} y ya tienes a ${choque.player_name}. `
+          + 'Cambia primero a ese.', 'bad');
+      return;
+    }
+    let i = hueco;
+    if(i == null) i = d.slots.findIndex(s => !s.club_player_id && s.pos === f.pos);
+    if(i == null || i < 0){
+      toast(`Para recuperar a ${f.name} necesitas un hueco de ${POS_UNO[f.pos]}. `
+          + 'Quita antes a alguno.', 'bad');
+      return;
+    }
+    d.slots[i].club_id = f.club_id;
+    d.slots[i].club_player_id = f.id;
+    d.slots[i].player_name = f.name;
+    if(d.vinculos) delete d.vinculos[i];
+    d.dirty = true;
+    renderPlantilla();
+  }));
 
   /* Cambiar de esquema conserva los jugadores que caben en el nuevo.
 
@@ -2355,34 +2659,85 @@ async function renderPlantilla(){
      bloqueado por un jugador que ya no estaba y que por tanto no se podía
      quitar. Si cambiabas de esquema con medio once puesto, te quedabas sin
      poder elegir a nadie de esos clubes para el resto de la tarde. */
-  $('formSel').addEventListener('change', e => {
-    const nf = e.target.value;
+  /* Cambiar de esquema conserva a todos los que caben, y cuando sobra gente
+     **se elige quién sale**, uno por uno.
+
+     Antes se quedaba fuera el último de la lista, sin decirlo. Eso es lo
+     peor que puede hacer aquí: pasas de 4-4-2 a 4-3-3, pierdes al
+     centrocampista que más te importaba y te enteras al mirar el campo, si
+     es que miras. Y si no lo querías, cancelar tiene que devolverte el
+     estado exacto que tenías, selector incluido. */
+  function aplicarFormacion(nf, elegidos){
     const byPos = {GK:[],DF:[],MF:[],FW:[]};
-    d.slots.forEach(s => { if(s.club_player_id) byPos[s.pos].push(s); });
-    const ns = buildSlots(nf);
-    ns.forEach(s => {
+    d.slots.forEach((s, i) => { if(s.club_player_id) byPos[s.pos].push({ s, i }); });
+    // Los que el usuario ha dicho que salen van al final de su cola.
+    Object.keys(byPos).forEach(pos => {
+      const fuera = (elegidos && elegidos[pos]) || [];
+      byPos[pos].sort((a, b) =>
+        (fuera.includes(a.s.club_player_id) ? 1 : 0) - (fuera.includes(b.s.club_player_id) ? 1 : 0));
+    });
+    const ns = buildSlots(nf), vinculos = {};
+    ns.forEach((s, k) => {
       const pool = byPos[s.pos];
       if(pool && pool.length){
         const o = pool.shift();
-        s.club_id = o.club_id;
-        s.club_player_id = o.club_player_id;
-        s.player_name = o.player_name;
+        s.club_id = o.s.club_id;
+        s.club_player_id = o.s.club_player_id;
+        s.player_name = o.s.player_name;
+        // El vínculo con el titular al que sustituyó viaja con el jugador,
+        // no con el número de hueco.
+        if(d.vinculos && d.vinculos[o.i]) vinculos[k] = d.vinculos[o.i];
       }
     });
-    d.formation = nf; d.slots = ns; d.dirty = true;
+    d.formation = nf; d.slots = ns; d.vinculos = vinculos; d.dirty = true;
     renderPlantilla();
+  }
+
+  $('formSel').addEventListener('change', e => {
+    const nf = e.target.value, anterior = d.formation;
+    const cuentaPorPos = pos => d.slots.filter(s => s.pos === pos && s.club_player_id).length;
+    const nuevos = buildSlots(nf);
+    const sobran = {};
+    ['GK','DF','MF','FW'].forEach(pos => {
+      const caben = nuevos.filter(s => s.pos === pos).length;
+      const hay = cuentaPorPos(pos);
+      if(hay > caben) sobran[pos] = hay - caben;
+    });
+    if(!Object.keys(sobran).length){ aplicarFormacion(nf); return; }
+
+    const huecosNuevos = nuevos.filter(s => !s.club_player_id).length
+      - Object.values(sobran).reduce((a, b) => a + b, 0);
+    $('onceCambios').innerHTML = `<div class="cambios-cuenta"><span class="cambios-n">Pasar a ${
+        esc(formacionBonita(nf))}</span></div>
+      <p class="once-aviso">Con ${esc(formacionBonita(nf))} no caben todos. Elige quién sale;
+        el resto se queda donde está.</p>
+      ${Object.entries(sobran).map(([pos, n]) => Array.from({ length: n }, (_, k) => `
+        <label class="forma-sale"><span>Sale ${esc(POS_UNO[pos])}</span>
+          <select data-pos="${pos}" data-k="${k}">${d.slots
+            .filter(s => s.pos === pos && s.club_player_id)
+            .map((s, idx) => `<option value="${esc(s.club_player_id)}" ${
+              idx === d.slots.filter(x => x.pos === pos && x.club_player_id).length - 1 - k
+                ? 'selected' : ''}>${esc(s.player_name)}</option>`).join('')}</select></label>`)
+        .join('')).join('')}
+      <p class="once-nota">${(() => {
+        const puestos = d.slots.filter(s => s.club_player_id).length;
+        const sale = Object.values(sobran).reduce((a, b) => a + b, 0);
+        const vacantes = 11 - (puestos - sale);
+        return vacantes === 1 ? 'Quedará 1 hueco por rellenar.'
+             : `Quedarán ${vacantes} huecos por rellenar.`;
+      })()}</p>
+      <div class="once-confirmar">
+        <button type="button" class="primary" id="formaOk">Aplicar formación</button>
+        <button type="button" class="link" id="formaNo">Cancelar</button></div>`;
+    $('formaNo').addEventListener('click', () => { d.formation = anterior; renderPlantilla(); });
+    $('formaOk').addEventListener('click', () => {
+      const elegidos = {};
+      $('onceCambios').querySelectorAll('select[data-pos]').forEach(sel => {
+        (elegidos[sel.dataset.pos] = elegidos[sel.dataset.pos] || []).push(sel.value);
+      });
+      aplicarFormacion(nf, elegidos);
+    });
   });
-  el.querySelectorAll('.slotPick').forEach(b => b.addEventListener('click', () => {
-    abrirSelector(+b.dataset.i, d, fuera, cruceDeLaJornada(partidosCache[j]));
-  }));
-  el.querySelectorAll('.slotClear').forEach(b => b.addEventListener('click', () => {
-    const i = +b.dataset.i;
-    d.slots[i].club_id = null;
-    d.slots[i].club_player_id = null;
-    d.slots[i].player_name = '';
-    d.dirty = true;
-    renderPlantilla();
-  }));
 
   // Guardar, a secas. Vive aparte porque confirmar también lo necesita.
   // Devuelve si ha salido bien, para que quien lo llame sepa si seguir.
@@ -2436,6 +2791,18 @@ async function renderPlantilla(){
      también lo está. */
   const confBtn = $('confirmLineup');
   if(confBtn) confBtn.addEventListener('click', () => guard(async () => {
+    /* Nunca se envía un once a medias. Antes el botón salía desactivado y no
+       decía por qué; ahora se pulsa, dice qué falta y te lleva al primer
+       hueco vacío, que es lo que ibas a tener que buscar de todos modos. */
+    const hueco = d.slots.findIndex(s => !s.club_player_id);
+    if(hueco >= 0){
+      const faltan = d.slots.filter(s => !s.club_player_id).length;
+      toast(faltan === 1 ? 'Te falta 1 jugador por elegir.'
+                         : `Te faltan ${faltan} jugadores por elegir.`, 'bad');
+      abrirSelector(hueco, d, fuera, cruces);
+      return;
+    }
+    if(!v.valid){ toast(v.errors.join(' '), 'bad'); return; }
     if((d.dirty || !d.lineupId) && !await guardarOnce()) return;
     if(!d.lineupId){ toast('No se ha podido guardar la alineación.', 'bad'); return; }
     const res = await DB.setConfirmed(d.lineupId, true);
@@ -2993,6 +3360,61 @@ let partidosCache = {};
 // El once con el que se cuentan los cambios. No cambia mientras editas, así
 // que se pide una vez por jornada.
 let refCache = {};
+/* Los partidos, tal como los quiere la pantalla de Alineación: dos columnas,
+   el local a la izquierda, la hora o el resultado en medio y el visitante a
+   la derecha, con TU jugador en verde debajo de su club.
+
+   Vive aparte de `partidosHtml` a propósito: aquel lo usa también la pestaña
+   de Jornada y allí la fila es otra cosa. Tocarlo habría cambiado una
+   pantalla que nadie pidió cambiar.
+
+   Y los dos gestos van separados, sin botones metidos dentro de botones: el
+   centro abre el partido, el nombre de tu jugador abre tu jugador. */
+function partidosDelOnceHtml(partidos, mios, editable){
+  if(!partidos || !partidos.length)
+    return '<p class="empty">No hay partidos cargados para esta jornada.</p>';
+  const relleno = horariosDeRelleno(partidos);
+  const lado = (nombre, clubId, der) => {
+    const mio = mios[clubId];
+    return `<div class="game-eq${der ? ' game-der' : ''}">
+      <span class="game-club">${esc(nombre)}</span>
+      ${mio ? `<button type="button" class="game-mio" data-i="${mio.i}"${
+        editable ? '' : ' disabled'}>${esc(mio.nombre)}</button>` : ''}</div>`;
+  };
+  return `<div class="games">${partidos.map((p, k) => {
+    const jugado = p.estado === 'Finished' && p.goles_local !== null;
+    const centro = p.excluido
+      ? `<span class="game-dia">fuera</span><span class="game-hora">${
+          esc(p.motivo || 'de la jornada')}</span>`
+      : jugado
+        ? `<span class="game-dia">${esc(diaCorto(p))}</span><span class="game-hora num">${
+            p.goles_local}–${p.goles_visitante}</span>`
+        : relleno
+          ? '<span class="game-dia">sin</span><span class="game-hora">horario</span>'
+          : `<span class="game-dia">${esc(diaCorto(p))}</span><span class="game-hora">${
+              esc(horaCorta(p))}</span>`;
+    const abrible = jugado && p.cargado;
+    return `<div class="game-wrap" data-k="${k}" data-local="${p.local_club || ''}"
+        data-visitante="${p.visitante_club || ''}">
+      <div class="game${p.excluido ? ' game-fuera' : ''}">
+        ${lado(p.local, p.local_club)}
+        ${abrible
+          ? `<button type="button" class="game-centro" aria-expanded="false"
+              aria-label="Ver el ${esc(p.local)} contra ${esc(p.visitante)} jugador a jugador">${centro}</button>`
+          : `<div class="game-centro quieto">${centro}</div>`}
+        ${lado(p.visitante, p.visitante_club, true)}
+      </div>
+      <div class="game-detalle" hidden></div>
+    </div>`;
+  }).join('')}</div>${relleno ? `
+    <p class="datos-nota">La Liga todavía no ha publicado los horarios de esta jornada.
+      En cuanto se publiquen aparecerán aquí, y con ellos la hora de cierre.</p>` : ''}`;
+}
+const diaCorto = p => p.comienza
+  ? `${DIA_CORTO[new Date(p.comienza).getDay()]} ${new Date(p.comienza).getDate()}` : '';
+const horaCorta = p => p.comienza
+  ? new Date(p.comienza).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }) : '';
+
 async function pintarPartidosDelBorrador(j, d){
   const el = $('plantillaPartidos');
   if(!el) return;
@@ -3002,12 +3424,38 @@ async function pintarPartidosDelBorrador(j, d){
     catch(err){ el.innerHTML = '<p class="empty">No se han podido cargar los partidos de Primera.</p>'; return; }
   }
   const mios = {}, mis = new Set();
-  (d.slots || []).forEach(s => {
-    if(s.club_id) mios[s.club_id] = s.player_name || 'tuyo';
+  (d.slots || []).forEach((s, i) => {
+    if(s.club_id) mios[s.club_id] = { nombre: s.player_name || 'tuyo', i };
     if(s.club_player_id) mis.add(s.club_player_id);
   });
-  el.innerHTML = `<h2>Los partidos de esta jornada</h2>${partidosHtml(partidosCache[j], mios)}`;
-  wirePartidos(el, j, mis);
+  const editable = j === clamp(S.league.current_jornada) && jornadaOpen();
+  el.innerHTML = '<div class="datos-cab"><h2>Partidos de la jornada</h2></div>'
+    + partidosDelOnceHtml(partidosCache[j], mios, editable);
+
+  el.querySelectorAll('.game-mio').forEach(b => b.addEventListener('click', () => {
+    const fuera = {};
+    ((j === clamp(S.league.current_jornada) && S.jEstado && S.jEstado.clubes_fuera) || [])
+      .forEach(c => { fuera[c.club_id] = c.motivo || 'fuera de esta jornada'; });
+    abrirSelector(+b.dataset.i, d, fuera, cruceDeLaJornada(partidosCache[j]));
+  }));
+  el.querySelectorAll('.game-centro').forEach(b => b.addEventListener('click', async () => {
+    const caja = b.closest('.game-wrap'), cuerpo = caja.querySelector('.game-detalle');
+    const abierto = !cuerpo.hidden;
+    cuerpo.hidden = abierto;
+    b.setAttribute('aria-expanded', String(!abierto));
+    if(abierto || cuerpo.dataset.listo) return;
+    cuerpo.dataset.listo = '1';
+    cuerpo.innerHTML = loadingHtml();
+    try{
+      const cache = S.cache[j] || await jornadaData(j);
+      cuerpo.innerHTML = `<div class="pj-grid">
+        ${ladoDelPartidoHtml(caja.dataset.local, cache, mis)}
+        ${ladoDelPartidoHtml(caja.dataset.visitante, cache, mis)}</div>`;
+    }catch(err){
+      delete cuerpo.dataset.listo;
+      cuerpo.innerHTML = '<p class="empty">No se han podido cargar los datos del partido.</p>';
+    }
+  }));
 }
 
 // Un datetime-local quiere «2026-09-18T20:59» en hora local, sin zona.

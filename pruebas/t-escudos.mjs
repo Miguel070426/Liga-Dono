@@ -137,19 +137,22 @@ await p.screenshot({ path: 'pruebas/salida/escudos-jornada.png', fullPage: false
 
 // ── EL ESCUDO EN LA FILA DEL ONCE ─────────────────────────────────────────
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row', { timeout: 8000 });
+await p.waitForSelector('.jugador', { timeout: 8000 });
 await p.waitForTimeout(400);
 
-const vacio = await p.$$eval('.lineup-row .esc-hueco', ns => ns.map(n => n.innerHTML.trim()));
-check('sin jugador elegido el hueco del escudo está vacío pero reservado',
-  vacio.every(v => v === ''), vacio.filter(v => v).length + ' con escudo');
-const reserva = await p.$eval('.lineup-row .esc-hueco',
-  n => Math.round(n.getBoundingClientRect().width));
-check('y el hueco mide lo mismo que medirá el escudo', reserva >= 18, reserva + ' px');
-
-// Se elige un jugador del Real Madrid desde la lista y su escudo tiene que
-// aparecer en la fila.
-await p.click('.lineup-row .slotPick');
+/* Un hueco vacío NO lleva camiseta: lleva el «+» y la demarcación. Antes
+   llevaba el escudo gris del club, que a tamaño pequeño parecía un jugador
+   ya elegido. */
+const vacantes = await p.$$eval('.jugador.vacante',
+  ns => ns.map(n => ({ camiseta: !!n.querySelector('.camiseta'),
+                       texto: n.textContent.replace(/\s+/g, ' ').trim() })));
+check('un hueco vacío no lleva camiseta, lleva el + y la demarcación',
+  vacantes.length > 0 && vacantes.every(x => !x.camiseta && /\+ ?(POR|DEF|MED|DEL)/.test(x.texto)),
+  vacantes.length + ' huecos: ' + vacantes.map(x => x.texto).join(' , '));
+/* En el campo el club ya no lo dice un escudo, lo dice la camiseta: los
+   colores de su equipación. Pero el color NUNCA sustituye al texto — debajo
+   sigue el nombre del club escrito, que es lo que de verdad identifica. */
+await p.click('.jugador');
 await p.waitForSelector('#selector:not(.hidden)', { timeout: 8000 });
 await p.waitForTimeout(300);
 await p.fill('#pickBuscar', 'Real Madrid');
@@ -157,29 +160,41 @@ await p.waitForTimeout(400);
 await p.click('.pick-fila:not([disabled])');
 await p.waitForTimeout(500);
 const puesto = await p.evaluate(() => {
-  const img = document.querySelector('.lineup-row .esc-hueco .esc-club');
-  return img ? img.getAttribute('src') : null;
+  const j = [...document.querySelectorAll('.jugador')]
+    .find(n => /Real Madrid/.test(n.querySelector('.j-club')?.textContent || ''));
+  if(!j) return null;
+  const sv = j.querySelector('.camiseta');
+  return { club: j.querySelector('.j-club').textContent.trim(),
+           camiseta: !!sv,
+           ancho: sv ? Math.round(sv.getBoundingClientRect().width) : 0,
+           oculta: sv ? sv.getAttribute('aria-hidden') : null };
 });
-check('al elegir jugador aparece el escudo de su club en la fila',
-  !!puesto && puesto.includes('461175'), puesto ? puesto.split('/').pop() : 'ninguno');
+check('al elegir jugador, su club sale escrito debajo de la camiseta',
+  !!puesto && puesto.club === 'Real Madrid', puesto ? puesto.club : 'ninguno');
+check('y la camiseta se dibuja, con su tamaño',
+  !!puesto && puesto.camiseta && puesto.ancho >= 30, puesto ? puesto.ancho + ' px' : '—');
+// La camiseta es decoración: lo que el lector de pantalla lee es el botón.
+check('la camiseta no se lee, la lee el botón entero',
+  !!puesto && puesto.oculta === 'true');
+const dicho = await p.$eval('.jugador', n => n.getAttribute('aria-label') || '');
+check('y el botón dice demarcación, jugador y club',
+  /\w+:.+,.+/.test(dicho), '«' + dicho + '»');
 
-// La fila del once es de una sola línea en todos los anchos: con el selector
-// ya no hay un segundo desplegable que bajarse en el móvil.
-const unaLinea = () => {
-  const r = document.querySelector('.lineup-row');
-  const b = r.getBoundingClientRect();
-  const dentro = [...r.children].every(c => {
-    const cb = c.getBoundingClientRect();
-    return cb.top >= b.top - 1 && cb.bottom <= b.bottom + 1;
+// Nada se sale de su celda, ni en el móvil ni en el ordenador.
+const cabe = () => {
+  const malos = [...document.querySelectorAll('.jugador')].filter(j => {
+    const b = j.getBoundingClientRect();
+    return [...j.children].some(c => {
+      const cb = c.getBoundingClientRect();
+      return cb.left < b.left - 1 || cb.right > b.right + 1;
+    });
   });
-  return { dentro, alto: Math.round(b.height) };
+  return malos.length;
 };
-const movil = await p.evaluate(unaLinea);
-check('en el móvil la fila del once cabe en una línea', movil.dentro, movil.alto + ' px');
+check('en el móvil ningún nombre se sale de su jugador', await p.evaluate(cabe) === 0);
 await p.setViewportSize({ width: 1100, height: 900 });
 await p.waitForTimeout(400);
-const orde = await p.evaluate(unaLinea);
-check('y en el ordenador también', orde.dentro, orde.alto + ' px');
+check('y en el ordenador tampoco', await p.evaluate(cabe) === 0);
 await p.setViewportSize({ width: 390, height: 844 });
 await p.waitForTimeout(400);
 

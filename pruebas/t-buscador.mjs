@@ -31,9 +31,9 @@ await p.evaluate(() => window.__LIGA_FAKE_DB__.__conTemporada());
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row');
+await p.waitForSelector('.jugador');
 await p.waitForTimeout(400);
-await p.$$eval('.slotPick', ns => ns[1].click());   // un defensa
+await p.$$eval('.jugador', ns => ns[1].click());   // un defensa
 await p.waitForSelector('.pick-fila');
 await p.waitForTimeout(300);
 

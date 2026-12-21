@@ -57,17 +57,17 @@ const puesto = await p.evaluate(() => {
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row');
+await p.waitForSelector('.jugador');
 await p.waitForTimeout(500);
 
 const v = await p.evaluate(() => {
-  const filas = [...document.querySelectorAll('.lineup-row')];
-  const pill = [...document.querySelectorAll('.pill')].map(n => n.textContent.trim());
+  const filas = [...document.querySelectorAll('.jugador')];
   return {
-    conJugador: filas.filter(f => f.querySelector('.slotClear')).length,
-    nombres: filas.map(f => f.querySelector('.pick-nom')?.textContent.trim() || ''),
-    contador: pill.find(t => /jugadores/.test(t)) || '',
-    cambios: pill.find(t => /cambios/.test(t)) || '',
+    conJugador: filas.filter(f => !f.classList.contains('vacante')).length,
+    nombres: filas.map(f => f.classList.contains('vacante')
+      ? '' : (f.querySelector('.j-nom')?.textContent.trim() || '')),
+    contador: document.querySelector('.cambios-progreso')?.textContent.trim() || '',
+    cambios: document.querySelector('.cambios-cuenta')?.textContent.trim() || '',
     aviso: document.querySelector('.banner.infob')?.textContent.replace(/\s+/g, ' ').trim() || '',
     insignia: document.querySelector('.badge')?.textContent.trim() || '',
     formacion: document.getElementById('formSel')?.value || ''
@@ -107,7 +107,7 @@ check('y no se ha guardado nada en la base sin pedirlo',
 
 // ── LOS CAMBIOS EMPIEZAN A CERO ───────────────────────────────────────────
 check('partir del once anterior no gasta cambios',
-  /^0 de 7/.test(v.cambios), '«' + v.cambios + '»');
+  /Quedan 7 cambios/.test(v.cambios), '«' + v.cambios + '»');
 
 // ── Y NO SE MIENTE SOBRE EL PASADO ────────────────────────────────────────
 // En una jornada ya pasada en la que no alineaste, no se precarga nada: eso
@@ -188,7 +188,8 @@ await p3.waitForTimeout(800);
 const listo = await p3.evaluate(() => {
   const btn = document.getElementById('confirmLineup');
   return { formacion: document.getElementById('formSel').value,
-           puestos: document.querySelector('.toolbar .pill')?.textContent.trim(),
+           puestos: [...document.querySelectorAll('.jugador')]
+             .filter(x => !x.classList.contains('vacante')).length + ' de 11 jugadores',
            puedePulsarse: !!btn && !btn.disabled };
 });
 check('el borrador llega entero y con su formación',
@@ -200,7 +201,7 @@ check('y el botón de confirmar se puede pulsar', listo.puedePulsarse);
 await p3.click('#confirmLineup');
 await p3.waitForTimeout(1200);
 const tras = await p3.evaluate(() => ({
-  confirmada: !!document.querySelector('.confirmada'),
+  confirmada: !!document.querySelector('.once-estado'),
   aviso: document.querySelector('.toast')?.textContent.trim() || '',
   guardado: !!(window.__LIGA_FAKE_DB__.__D.lineups || [])
     .find(l => l.jornada === 2 && l.confirmed)

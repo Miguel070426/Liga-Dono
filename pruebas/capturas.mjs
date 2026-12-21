@@ -36,14 +36,14 @@ await p.waitForSelector('.hero-team', { timeout: 10000 });
 await p.waitForTimeout(600);
 
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row');
+await p.waitForSelector('.jugador');
 await p.waitForTimeout(700);
 await p.screenshot({ path: 'pruebas/salida/foto-1-once-vacio.png' });
 
 // Se rellenan unos cuantos huecos para que se vea puesto.
 const eleccion = [0, 1, 2, 5, 8];
 for(const i of eleccion){
-  await p.click(`.slotPick[data-i="${i}"]`);
+  await p.click(`.jugador[data-i="${i}"]`);
   await p.waitForSelector('#selector:not(.hidden)');
   await p.waitForTimeout(250);
   await p.click('.pick-fila:not([disabled])');
@@ -52,7 +52,7 @@ for(const i of eleccion){
 await p.screenshot({ path: 'pruebas/salida/foto-2-once-puesto.png' });
 
 // La lista abierta, con escudos y estadísticas.
-await p.click('.slotPick[data-i="3"]');
+await p.click('.jugador[data-i="3"]');
 await p.waitForSelector('#selector:not(.hidden)');
 await p.waitForTimeout(500);
 await p.screenshot({ path: 'pruebas/salida/foto-3-lista.png' });

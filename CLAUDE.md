@@ -115,8 +115,14 @@ catorce baterías. Probado.
   lo hace la cuenta y lo dice el check, porque ganar 18-17 vale lo mismo que
   ganar 18-0. La prueba que lo sostiene es que los checks sumen exactamente
   el marcador de `fixture_results`.
+  La pantalla de Alineación es `renderPlantilla` + `campoHtml` /
+  `cambiosHtml` / `statsOnceHtml`, y la vigila `pruebas/t-once.mjs`. Dos
+  cosas que no se tocan sin pensarlo: **el contador cuenta jugadores
+  distintos, no clics** (pulsar tres veces el mismo hueco gasta un cambio), y
+  **la pareja sale-entra se guarda en `d.vinculos` por hueco**, porque dos
+  onces por sí solos no dicen quién sustituyó a quién.
 - `db.js` — todo lo que habla con Supabase.
-- `pruebas/` — dieciocho baterías con Playwright contra una base falsa.
+- `pruebas/` — diecinueve baterías con Playwright contra una base falsa.
   Se arranca con `bash pruebas/sitio.sh` y se pasan con `node pruebas/t-*.mjs`.
   **Pásalas todas antes de publicar.**
 

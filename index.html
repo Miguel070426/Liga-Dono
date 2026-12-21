@@ -199,12 +199,27 @@
 
   <div class="view" id="view-plantilla">
     <div id="plantillaHead"></div>
-    <div class="card" id="plantillaEditor"></div>
+    <div id="plantillaAvisos"></div>
+    <!-- Campo a la izquierda y cambios a la derecha, compartiendo retícula:
+         el campo contesta «a quién tengo» y el lateral «a quién he cambiado y
+         cuánto me queda». Son dos preguntas distintas y por eso son dos
+         bloques. -->
+    <div class="once-layout" id="plantillaOnce">
+      <div class="once-izq">
+        <div class="once-top">
+          <h1 id="onceEquipo"></h1>
+          <div id="onceControles"></div>
+        </div>
+        <div class="pitch" id="oncePitch"></div>
+      </div>
+      <section class="once-der" id="onceCambios"></section>
+    </div>
+    <section class="once-datos" id="plantillaStats"></section>
     <!-- Aquí es donde de verdad se decide, así que aquí van los partidos, pero
          DEBAJO de la alineación. Estuvieron encima y el primer hueco para
          alinear quedaba en el píxel 1.252: en un móvil son pantalla y media de
          arrastrar antes de poder tocar nada. La ayuda va detrás de la tarea. -->
-    <div class="card" id="plantillaPartidos"></div>
+    <section class="once-datos" id="plantillaPartidos"></section>
   </div>
 
   <div class="view" id="view-jornada">

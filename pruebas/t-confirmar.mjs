@@ -30,19 +30,19 @@ await p.goto(URL);
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row');
+await p.waitForSelector('.jugador');
 await p.waitForTimeout(400);
 
 // ── RELLENAR LOS ONCE, HUECO POR HUECO ────────────────────────────────────
 for(let i = 0; i < 11; i++){
-  await p.$$eval('.slotPick', (ns, k) => ns[k].click(), i);
+  await p.$$eval('.jugador', (ns, k) => ns[k].click(), i);
   await p.waitForSelector('.pick-fila:not([disabled])');
   await p.waitForTimeout(100);
   await p.$$eval('.pick-fila:not([disabled])', ns => ns[0].click());
   await p.waitForTimeout(120);
 }
 const lleno = await p.evaluate(() =>
-  [...document.querySelectorAll('.lineup-row')].filter(f => f.querySelector('.slotClear')).length);
+  [...document.querySelectorAll('.jugador')].filter(f => !f.classList.contains('vacante')).length);
 check('se pueden elegir los once', lleno === 11, lleno + ' de 11');
 
 // ── CONFIRMAR SIN HABER GUARDADO ANTES ────────────────────────────────────
@@ -57,7 +57,7 @@ await p.click('#confirmLineup');
 await p.waitForTimeout(800);
 const tras = await p.evaluate(() => ({
   aviso: document.querySelector('.toast')?.textContent.trim() || '(nada)',
-  verde: document.querySelector('.confirmada')?.textContent.replace(/\s+/g,' ').trim() || '',
+  verde: document.querySelector('.once-estado')?.textContent.replace(/\s+/g,' ').trim() || '',
   editar: !!document.getElementById('editLineup'),
   sigueElDeConfirmar: !!document.getElementById('confirmLineup')
 }));
@@ -71,7 +71,7 @@ check('el botón de confirmar deja sitio al de editar',
 await p.click('#editLineup');
 await p.waitForTimeout(700);
 check('al editar vuelve el botón de confirmar',
-  await p.evaluate(() => !document.querySelector('.confirmada') && !!document.getElementById('confirmLineup')));
+  await p.evaluate(() => !document.querySelector('.once-estado') && !!document.getElementById('confirmLineup')));
 
 const desborde = await p.evaluate(() =>
   document.documentElement.scrollWidth - document.documentElement.clientWidth);

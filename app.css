@@ -605,28 +605,15 @@
      propio. El número no servía para nada —nadie llama «el 7» a su hueco— y
      la posición ya la dice el título del bloque justo encima. Lo que queda es
      una línea con su separador: escudo, jugador, club y por dónde se cambia. */
-  .lineup-row{ display:flex; align-items:center; gap:4px;
-    border-bottom:1px solid rgba(241,245,242,0.07); }
-  .lineup-row:last-child{ border-bottom:none; }
   .lineup-meta{ display:flex; align-items:center; gap:6px; min-width:0; }
 
   /* El hueco, puesto o por poner. Es un botón entero para que el dedo tenga
      dónde caer: en el móvil la mitad de los fallos son botones pequeños. */
-  .slotPick{
-    display:flex; align-items:center; gap:10px; flex:1; min-width:0;
-    background:transparent; border:none; border-radius:6px;
-    padding:0 6px; cursor:pointer; text-align:left;
-    color:var(--chalk); font-family:inherit; font-size:14px; min-height:48px;
-  }
   /* Toda la fila responde al pasar por encima: así se ve que se puede tocar
      sin tener que dibujarle un marco a cada jugador. */
-  .slotPick:hover:not(:disabled){ background:rgba(241,245,242,0.05); }
-  .slotPick:disabled{ cursor:default; opacity:0.75; }
   .pick-txt{ min-width:0; flex:1; }
   /* «Cambiar» al final de la fila: dice qué pasa al tocarla, que un hueco con
      un jugador dentro no parece un botón. */
-  .pick-cambiar{ flex:0 0 auto; font-size:12px; color:var(--chalk-dim); }
-  .slotPick:hover:not(:disabled) .pick-cambiar{ color:var(--gold); }
   .pick-nom{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .pick-nom.vacio{ color:var(--chalk-dim); }
   .pick-sub{ display:block; font-size:12.5px; color:var(--chalk-dim); margin-top:1px;
@@ -644,13 +631,6 @@
   .pick-sin{ color:rgba(244,241,230,0.3); }
   .pick-veto{ color:var(--red-text); }
   /* La X, con superficie de sobra para el dedo: 40px, no 30. */
-  .slotClear{
-    background:transparent; border:none; color:rgba(241,245,242,0.4);
-    font-size:20px; line-height:1; cursor:pointer; padding:0; border-radius:50%;
-    width:40px; height:40px; flex:0 0 auto; font-family:inherit;
-  }
-  .slotClear-hueco{ width:40px; flex:0 0 auto; }
-  .slotClear:hover{ color:var(--red-text); background:rgba(255,255,255,0.06); }
 
   /* ---------- LA LISTA DE ELEGIR JUGADOR ---------- */
   .selector{
@@ -716,9 +696,6 @@
   .confirmada strong{ color:var(--chalk); font-weight:600; }
   .pill.ok{ color:var(--win); border-color:rgba(95,174,122,0.45); }
 
-  .lineup-block{ margin-bottom:18px; }
-  .lineup-block-h{ font-size:13px; color:var(--chalk-dim); font-weight:600;
-    padding-bottom:6px; margin-bottom:2px; }
 
   /* ---------- STANDINGS ---------- */
   .st-row .zone{ display:inline-block; width:3px; height:16px; border-radius:2px; vertical-align:-3px; margin-right:8px; }
@@ -955,11 +932,6 @@ button.btn.wide{ width:100%; }
   /* ---------- LÍMITE DE CAMBIOS ---------- */
   /* El contador dice «5 de 7»; esto dice cuáles son los cinco. Sin la marca,
      el número no sirve para decidir a quién quitas. */
-  .chip-cambio{
-    background:rgba(232,184,75,0.16); border:1px solid var(--gold-dim); color:var(--gold);
-    font-size:9px; letter-spacing:1px; text-transform:uppercase;
-    padding:2px 6px; border-radius:10px; flex:0 0 auto; line-height:1.4;
-  }
 
 
   /* ---------- LOS PARTIDOS DE PRIMERA ---------- */
@@ -1020,14 +992,11 @@ button.btn.wide{ width:100%; }
     vertical-align:middle;
   }
   .esc-club.sin-carga{ display:none; }
-  .esc-hueco{ width:24px; height:24px; flex:0 0 auto; display:inline-flex;
-    align-items:center; justify-content:center; }
   .esc-mini{ width:14px; height:14px; margin-right:4px; }
   .esc-h4{ width:18px; height:18px; margin-right:6px; }
   .pj-grid h4{ display:flex; align-items:center; }
   @media (max-width:520px){
     .esc-club{ width:19px; height:19px; }
-    .esc-hueco{ width:19px; height:19px; }
   }
 
   /* ---------- EL CICLO AUTOMÁTICO ---------- */
@@ -1210,4 +1179,295 @@ button.btn.wide{ width:100%; }
       transition-duration:0.01ms !important;
       scroll-behavior:auto !important;
     }
+  }
+
+  /* ================= LA PANTALLA DE ALINEACIÓN ==================
+     Todo lo de aquí cuelga de `#view-plantilla`: los colores son variables
+     locales y las medidas no salen de esta vista. El resto del juego no se
+     entera.
+
+     El ancho de la columna NO es el del prototipo (1264 con 32 de margen):
+     se queda con el del juego (1180 con 20), porque ensancharlo habría
+     movido Inicio, Jornada y Clasificación, que nadie ha pedido tocar. Las
+     proporciones de dentro sí son las del encargo. */
+  #view-plantilla{
+    --f:#101e1b;        /* fondo            */  --t:#f4f8f6;   /* texto      */
+    --t2:#acbbb6;       /* texto secundario */  --ac:#65dfa6;  /* acento     */
+    --ac-txt:#0a221b;   --ac-hover:#82e8b8;     --ac-act:#52c995;
+    --li:#344844;       /* líneas de fila   */
+    --sale:#c3d0cd;     --entra:#f4f8f6;        --fle:#96aaa6;  --aspa:#b9cbc6;
+    --sel-bg:#192b28;   --sel-bo:#728e83;       --sel-fle:#f3f7f4;
+    color:var(--t);
+  }
+  #view-plantilla *, #view-plantilla *::before, #view-plantilla *::after{ box-sizing:border-box; }
+
+  /* ---------- la barra de identidad y jornada ---------- */
+  #view-plantilla .once-barra{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    flex-wrap:wrap; min-height:48px; padding-bottom:8px;
+    border-bottom:1px solid var(--li);
+  }
+  #view-plantilla .once-quien{ display:flex; align-items:center; gap:10px; min-width:0; }
+  #view-plantilla .once-quien svg.escudo.esc-sm{ width:32px; height:32px; }
+  #view-plantilla .once-nav{ display:flex; align-items:center; gap:12px; }
+
+  /* ---------- las dos columnas ---------- */
+  #view-plantilla .once-layout{
+    display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+    column-gap:48px; align-items:start; margin-top:32px;
+  }
+  #view-plantilla .once-izq, #view-plantilla .once-der{ min-width:0; }
+  /* Las dos columnas empiezan a la misma altura: el campo y la cabecera de
+     cambios arrancan en la misma coordenada. */
+  #view-plantilla .once-top, #view-plantilla .cambios-cuenta{
+    min-height:48px; display:flex; align-items:center; margin:0 0 24px;
+  }
+  #view-plantilla .once-top{ justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  #view-plantilla #onceEquipo{
+    margin:0; font-size:24px; line-height:32px; letter-spacing:-.4px;
+    font-weight:700; color:var(--ac); min-width:0; overflow-wrap:anywhere;
+  }
+  #view-plantilla .cambios-cuenta{ font-size:24px; line-height:32px; font-weight:700; }
+  #view-plantilla #onceControles{ display:flex; align-items:center; gap:16px; }
+  #view-plantilla #onceControles label{ margin:0; color:var(--t2); font-size:15px; }
+  #view-plantilla .once-formacion{ color:var(--t2); font-size:15px; }
+
+  /* El desplegable sigue siendo el nativo —teclado y móvil lo agradecen— y
+     solo se le cambia la flecha. En modo de colores forzados se devuelve la
+     suya, porque la nuestra desaparecería. */
+  #view-plantilla #formSel{
+    appearance:none; -webkit-appearance:none; min-height:48px; min-width:112px;
+    padding:0 48px 0 16px; border:1px solid var(--sel-bo); border-radius:8px;
+    color:var(--t); font:inherit; line-height:1.4; cursor:pointer;
+    background:var(--sel-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23f3f7f4' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") right 16px center / 16px 16px no-repeat;
+  }
+  #view-plantilla #formSel:hover{ background-color:#243b37; border-color:#abc2b8; }
+  @media (forced-colors:active){
+    #view-plantilla #formSel{ appearance:auto; background-image:none; padding-right:12px; }
+  }
+
+  /* ---------- el campo ---------- */
+  #view-plantilla .pitch{
+    position:relative; isolation:isolate; min-height:528px;
+    display:grid; grid-template-rows:.88fr .96fr 1.04fr 1.12fr;
+    padding:6px 12px; border-radius:4px; overflow:hidden;
+  }
+  #view-plantilla .cesped{ position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+  #view-plantilla .linea{
+    display:flex; justify-content:space-evenly; align-items:center; gap:8px; min-width:0;
+  }
+  /* La perspectiva estrecha el campo arriba, así que las líneas de arriba se
+     meten hacia dentro para no salirse de la hierba. */
+  #view-plantilla .linea-fw{ padding-inline:9%; }
+  #view-plantilla .linea-mf{ padding-inline:6%; }
+  #view-plantilla .linea-df{ padding-inline:3%; }
+  #view-plantilla .jugador{
+    flex:1; min-width:0; max-width:146px; display:grid; justify-items:center;
+    gap:1px; padding:4px 0; border:0; border-radius:4px; background:none;
+    color:var(--t); font:inherit; cursor:pointer; text-align:center;
+  }
+  #view-plantilla .jugador[disabled]{ cursor:default; }
+  #view-plantilla .jugador:hover .j-nom{ text-decoration:underline; }
+  #view-plantilla .jugador:focus-visible{ outline:3px solid var(--t); outline-offset:2px; }
+  /* Todas las camisetas a la misma escala: no se agrandan al acercarse a la
+     cámara, porque la perspectiva es del terreno y no de los jugadores. */
+  #view-plantilla .camiseta{ width:min(64px, 95%); height:auto; display:block; }
+  #view-plantilla .j-nom{
+    font-size:15px; line-height:19px; font-weight:700; max-width:100%;
+    overflow-wrap:anywhere; text-shadow:0 1px 2px #09241a;
+  }
+  #view-plantilla .j-club{
+    font-size:12px; line-height:16px; color:#f0faf4; max-width:100%;
+    overflow-wrap:anywhere; text-shadow:0 1px 2px #09241a;
+  }
+  #view-plantilla .jugador.vacante .j-mas{ font-size:28px; line-height:1; font-weight:700; }
+  #view-plantilla .jugador.sin-partido .camiseta{ opacity:.55; }
+  #view-plantilla .linea.apretada .jugador{ max-width:120px; }
+  #view-plantilla .linea.apretada .camiseta{ width:min(52px, 95%); }
+
+  /* ---------- sale y entra ---------- */
+  #view-plantilla .pareja{
+    display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 48px;
+    align-items:center; gap:16px; min-height:80px; border-bottom:1px solid var(--li);
+  }
+  #view-plantilla .pareja.cabeceras{
+    min-height:48px; color:var(--t2); font-size:14px;
+    border-top:1px solid var(--li); border-bottom:1px solid var(--li);
+  }
+  #view-plantilla .pareja b{ font-size:16px; line-height:20px; min-width:0; overflow-wrap:anywhere; }
+  #view-plantilla .pareja b small{
+    display:block; margin-top:4px; font-size:14px; line-height:18px;
+    font-weight:400; color:var(--t2);
+  }
+  #view-plantilla .pareja b.sale{ color:var(--sale); font-weight:400; }
+  #view-plantilla .pareja b.entra{ color:var(--entra); font-weight:700; }
+  #view-plantilla .pareja b.entra.vacia{ color:var(--t2); font-weight:400; font-style:italic; }
+  #view-plantilla .pareja .flecha{ color:var(--fle); display:flex; justify-content:center; }
+  #view-plantilla .pareja .flecha svg{ width:20px; height:20px; }
+  #view-plantilla .deshacer{
+    width:48px; height:48px; display:flex; align-items:center; justify-content:center;
+    background:none; border:0; border-radius:8px; color:var(--aspa); cursor:pointer; padding:0;
+  }
+  #view-plantilla .deshacer svg{ width:20px; height:20px; }
+  #view-plantilla .deshacer:hover, #view-plantilla .deshacer:focus-visible{
+    color:#fff; background:#2c403c;
+  }
+  #view-plantilla .deshacer:active{ background:#405550; }
+  #view-plantilla .cambios-vacio{ margin:0; color:var(--t2); font-size:15px; }
+
+  /* ---------- confirmar ---------- */
+  #view-plantilla .once-confirmar{
+    margin-top:32px; display:flex; align-items:center; flex-wrap:wrap; gap:16px;
+  }
+  #view-plantilla .primary{
+    min-height:48px; min-width:192px; padding:0 24px; border:0; border-radius:8px;
+    background:var(--ac); color:var(--ac-txt); font:inherit; font-weight:700; cursor:pointer;
+  }
+  #view-plantilla .primary:hover{ background:var(--ac-hover); }
+  #view-plantilla .primary:active{ background:var(--ac-act); }
+  #view-plantilla .once-estado{ font-weight:700; color:var(--ac); }
+  #view-plantilla .once-estado.apagado{ color:var(--t2); font-weight:400; }
+  #view-plantilla .once-aviso{ margin:0; color:var(--ac); }
+  #view-plantilla .once-nota{ margin-top:12px; color:var(--t2); font-size:14px; }
+  #view-plantilla .once-nota:empty{ display:none; }
+  #view-plantilla .link{
+    background:none; border:0; padding:0; color:var(--ac); font:inherit;
+    text-decoration:underline; text-underline-offset:4px; cursor:pointer; min-height:48px;
+  }
+
+  /* ---------- estadísticas y partidos ---------- */
+  #view-plantilla .once-datos{
+    margin-top:48px; padding-top:32px; border-top:1px solid #41594f;
+  }
+  #view-plantilla #plantillaPartidos{ padding-bottom:48px; }
+  #view-plantilla .datos-cab{
+    display:flex; align-items:baseline; justify-content:space-between;
+    gap:12px; flex-wrap:wrap; margin-bottom:16px;
+  }
+  #view-plantilla .datos-cab h2{ margin:0; font-size:20px; line-height:28px; }
+  #view-plantilla .datos-periodo{ color:var(--t2); font-size:14px; }
+  #view-plantilla .datos-nota{ margin:16px 0 0; color:var(--t2); font-size:14px; }
+  #view-plantilla .tabla-caja{ overflow-x:auto; }
+  #view-plantilla .tabla-once{
+    width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums;
+  }
+  #view-plantilla .tabla-once th, #view-plantilla .tabla-once td{
+    height:56px; padding:4px 8px; text-align:right; border-bottom:1px solid var(--li);
+    white-space:nowrap;
+  }
+  #view-plantilla .tabla-once th{ font-weight:400; color:var(--t2); }
+  #view-plantilla .tabla-once th:first-child, #view-plantilla .tabla-once td:first-child,
+  #view-plantilla .tabla-once th:nth-child(2), #view-plantilla .tabla-once td:nth-child(2){
+    text-align:left;
+  }
+  /* Primera y última columna sin margen exterior: así comparten eje con el
+     resto de la página. */
+  #view-plantilla .tabla-once th:first-child, #view-plantilla .tabla-once td:first-child{ padding-left:0; }
+  #view-plantilla .tabla-once th:last-child, #view-plantilla .tabla-once td:last-child{ padding-right:0; }
+  #view-plantilla .stat-nom{
+    background:none; border:0; padding:0; color:var(--t); font:inherit; font-weight:700;
+    cursor:pointer; text-align:left;
+  }
+  #view-plantilla .stat-nom[disabled]{ cursor:default; }
+  #view-plantilla .stat-nom:hover{ color:var(--ac); text-decoration:underline; }
+  #view-plantilla .stat-orden{
+    background:none; border:0; padding:0; min-height:48px; color:inherit; font:inherit; cursor:pointer;
+  }
+  #view-plantilla .stat-orden:hover{ color:var(--t); text-decoration:underline; }
+  #view-plantilla .sin-dato{ color:var(--t2); }
+
+  #view-plantilla .games{ display:grid; grid-template-columns:1fr 1fr; gap:0 48px; }
+  #view-plantilla .game{
+    display:grid; grid-template-columns:1fr 72px 1fr; align-items:center; gap:16px;
+    min-height:72px; border-bottom:1px solid var(--li);
+  }
+  #view-plantilla .game-eq{ min-width:0; }
+  #view-plantilla .game-der{ text-align:right; }
+  #view-plantilla .game-club{ display:block; overflow-wrap:anywhere; }
+  #view-plantilla .game-mio{
+    display:block; margin-top:4px; background:none; border:0; padding:0;
+    color:var(--ac); font:inherit; font-size:14px; cursor:pointer; text-align:inherit;
+    overflow-wrap:anywhere; width:100%;
+  }
+  #view-plantilla .game-der .game-mio{ text-align:right; }
+  #view-plantilla .game-mio[disabled]{ cursor:default; }
+  #view-plantilla .game-mio:hover{ text-decoration:underline; }
+  #view-plantilla .game-centro{
+    display:grid; justify-items:center; gap:2px; background:none; border:0;
+    padding:4px 0; color:var(--t); font:inherit; cursor:pointer; min-height:48px;
+  }
+  #view-plantilla .game-centro.quieto{ cursor:default; }
+  #view-plantilla .game-centro:hover{ text-decoration:underline; }
+  #view-plantilla .game-dia{ font-size:12px; line-height:16px; color:var(--t2); }
+  #view-plantilla .game-hora{ font-size:14px; line-height:18px; font-variant-numeric:tabular-nums; }
+  #view-plantilla .game-fuera{ opacity:.6; }
+  #view-plantilla .game-detalle:not([hidden]){ padding:8px 0 16px; }
+
+  /* ---------- de 1100 para abajo ---------- */
+  @media (max-width:1100px){
+    #view-plantilla .once-layout{ column-gap:32px; }
+    #view-plantilla .games{ gap:0 32px; }
+    #view-plantilla .pareja{ gap:8px; }
+  }
+
+  /* ---------- una sola columna ---------- */
+  @media (max-width:950px){
+    #view-plantilla .once-layout{ grid-template-columns:minmax(0,1fr); row-gap:24px; margin-top:24px; }
+    #view-plantilla .once-top{ margin-bottom:16px; }
+    #view-plantilla .cambios-cuenta{ min-height:32px; margin-bottom:16px; }
+    #view-plantilla #onceEquipo, #view-plantilla .cambios-cuenta{ font-size:20px; line-height:28px; }
+    #view-plantilla .pitch{ min-height:480px; padding:4px; }
+    #view-plantilla .linea-fw{ padding-inline:8%; }
+    #view-plantilla .linea-mf{ padding-inline:5%; }
+    #view-plantilla .linea-df{ padding-inline:3%; }
+    #view-plantilla .camiseta{ width:min(48px, 92%); }
+    #view-plantilla .linea.apretada .camiseta{ width:min(44px, 92%); }
+    #view-plantilla .jugador{ max-width:130px; }
+    #view-plantilla .j-nom{ font-size:clamp(11px,3vw,14px); line-height:17px; }
+    #view-plantilla .j-club{ font-size:clamp(10px,2.7vw,12px); line-height:14px; }
+    #view-plantilla .pareja{ min-height:72px; }
+    #view-plantilla .pareja b{ font-size:14px; }
+    #view-plantilla .pareja b small{ font-size:12px; }
+    #view-plantilla .once-confirmar{ margin-top:24px; }
+    #view-plantilla .primary{ flex:1; }
+    #view-plantilla .once-datos{ margin-top:32px; padding-top:24px; }
+    #view-plantilla .games{ grid-template-columns:1fr; }
+    /* La tabla es lo único que se arrastra de lado, y la primera columna se
+       queda quieta para no perder de vista de quién es cada fila. */
+    #view-plantilla .tabla-once th:first-child, #view-plantilla .tabla-once td:first-child{
+      position:sticky; left:0; background:var(--f);
+    }
+  }
+
+  @media (max-width:540px){
+    #view-plantilla #onceControles{ gap:8px; }
+    #view-plantilla #formSel{
+      min-width:96px; padding-left:12px; padding-right:40px; background-position:right 12px center;
+    }
+    #view-plantilla .pareja{ grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 48px; }
+    #view-plantilla .pareja .flecha svg{ width:16px; height:16px; }
+    #view-plantilla .game{ gap:8px; }
+  }
+
+  /* Muy estrecho: el nombre arriba y la formación debajo, en los extremos. */
+  @media (max-width:370px){
+    #view-plantilla .once-top{ display:grid; grid-template-columns:1fr; gap:12px; }
+    #view-plantilla #onceControles{ justify-content:space-between; }
+  }
+  #view-plantilla .cambios-cuenta{ gap:12px; flex-wrap:wrap; }
+  #view-plantilla .cambios-progreso{ font-size:15px; font-weight:400; color:var(--t2); }
+  /* Elegir quién sale al cambiar de esquema. */
+  #view-plantilla .forma-sale{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    min-height:64px; border-bottom:1px solid var(--li); margin:0;
+  }
+  #view-plantilla .forma-sale > span{ color:var(--t2); }
+  #view-plantilla .forma-sale select{
+    appearance:none; -webkit-appearance:none; min-height:48px; max-width:60%;
+    padding:0 40px 0 12px; border:1px solid var(--sel-bo); border-radius:8px;
+    color:var(--t); font:inherit; cursor:pointer;
+    background:var(--sel-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23f3f7f4' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center / 16px 16px no-repeat;
+  }
+  @media (forced-colors:active){
+    #view-plantilla .forma-sale select{ appearance:auto; background-image:none; padding-right:12px; }
   }

@@ -3052,3 +3052,106 @@ lo que cuesta pasarse de cinco es perder la jornada entera.
 de cómo van diez partidos. Son cuatro llamadas cada vez y es la razón de que
 tarde. Si la API deja pedir una sola ronda, esto baja a una llamada y deja de
 ser frágil. **No se tocó en caliente, con la jornada en juego, y a propósito.**
+
+## La pantalla de Alineación, rehecha con campo (21/12)
+
+Llegó un encargo cerrado de Pascual —documento, prototipo y dos capturas— y
+se ha implementado sobre la pantalla real. La lista de once filas por puestos
+pasa a ser un campo con camisetas, un lateral de sustituciones, la tabla de
+las ocho categorías y el calendario de la jornada.
+
+El reparto es el del documento y conviene entenderlo, porque explica por qué
+son cuatro bloques y no uno: **el campo contesta «a quién tengo», el lateral
+«a quién he cambiado y cuánto me queda», la tabla deja comparar y el
+calendario relaciona a cada jugador con su partido.** La lista vieja
+contestaba la primera leyendo once filas y ninguna de las otras tres.
+
+### Lo que se construyó
+
+- **El campo**, con la perspectiva del terreno y nada más: los jugadores y
+  los textos se dibujan de frente en una capa aparte, porque un nombre
+  inclinado no se lee. Cuatro líneas de arriba abajo —delanteros,
+  centrocampistas, defensas, portero— y la posición ya dice la demarcación,
+  así que no hay etiquetas debajo del nombre.
+- **Las camisetas**, por club y por su nombre real, nunca por un número de
+  orden. La base guarda los veinte clubes pero no de qué visten, así que la
+  tabla de equipaciones vive en `app.js`. Un club que no esté sale con
+  camiseta neutra y su nombre escrito: **el color nunca sustituye al texto.**
+- **Sale / Entra**, una fila por cambio efectivo, con su aspa para deshacerlo.
+- **La tabla de las ocho categorías**, ordenable, con los ceros como 0 y lo
+  que falta como raya.
+- **Los partidos**, en dos columnas, con tu jugador en verde debajo de su
+  club y los dos gestos separados: el centro abre el partido, el nombre abre
+  al jugador. Sin botones metidos dentro de botones.
+
+### Lo que no es evidente y conviene que quede escrito
+
+**El contador cuenta jugadores distintos, no clics.** Entran = los del
+borrador que no estaban en el once de referencia. Pulsar tres veces el mismo
+hueco gasta un cambio, no tres. Hay una prueba de A → B → C → A que lo
+sostiene: tiene que acabar en el número de partida y sin filas de sobra.
+
+**El emparejamiento sale-entra es una relación y hay que guardarla cuando
+ocurre.** Dos onces, por sí solos, no dicen quién sustituyó a quién. Se
+guarda en `d.vinculos`, **por hueco y no por posición en la lista**: al
+reordenar o cambiar de formación el índice visual deja de significar nada. Y
+cuando B pasa a C, el que salió sigue siendo A, que es a quien devuelve el
+aspa.
+
+Al abrir la jornada todavía no hay vínculos, así que se empareja por
+demarcación. **Cuando hay varios candidatos de la misma posición, el
+emparejamiento es una suposición** — eso es una limitación de verdad y no se
+disimula. Lo que el aspa hace —devolver a ese jugador a ese hueco— es
+correcto en cualquier caso, que es lo que importa.
+
+**Dos de las ocho categorías no se pueden enseñar.** Puntos por equipo y
+portería a cero son del club, no del jugador, y de los clubes no se guarda
+histórico. Salen como raya para todos y la pantalla dice por qué. Inventar
+una fórmula ahí habría sido lo fácil y lo peor.
+
+**Las tarjetas sí son del jugador, pero el número no son las cartulinas:**
+una roja cuenta por tres. Se enseña el valor del juego y el desglose va en el
+título, con las mismas palabras que el desglose de la pestaña Jornada.
+
+**Al cambiar de esquema se elige quién sale.** Quedarse con el último de la
+lista y no decirlo es lo peor que puede hacer esta pantalla: pasas de 4-3-3 a
+3-5-2, pierdes al defensa que más te importaba y te enteras al mirar el
+campo, si es que miras. Ahora pregunta, dice cuántos huecos quedarán, y
+cancelar devuelve el estado exacto, selector incluido.
+
+**El botón de confirmar ya no sale desactivado.** Se pulsa, dice cuántos
+jugadores faltan y te lleva al primer hueco vacío, que es lo que ibas a tener
+que buscar de todos modos. Lo que no hace nunca es enviar un once a medias.
+
+### Lo que se separó del ancho del prototipo, y por qué
+
+El documento pide una columna de hasta 1264 px con 32 de margen. El juego
+tiene 1180 con 20, y ensancharlo habría movido Inicio, Jornada y
+Clasificación, que nadie ha pedido tocar. **Las proporciones de dentro sí son
+las del encargo** —1.2fr / 1fr, 48 de separación, campo de 528 de mínimo,
+filas de 80, botón de 48— y el propio documento lo permite: «si la navegación
+real tiene otra altura, traslada el conjunto».
+
+### Lo que se cayó por el camino
+
+El botón de **quitar jugador** de cada fila ya no existe: el diseño nuevo no
+lo tiene y lo que hay en su lugar es el aspa del lateral, que devuelve al
+titular anterior en vez de dejar un hueco. Con el once precargado siempre
+tienes once, así que vaciar un puesto dejó de hacer falta.
+
+### Lo que queda pendiente, dicho con nombre y apellidos
+
+- **El diálogo de elegir jugador es el de siempre**, no el del documento. El
+  que hay funciona, está probado y trae el orden por categoría que pidió
+  Pascual en noviembre; el del documento añade una comparación «actual contra
+  candidato» antes de sustituir. Rehacerlo en caliente, con la jornada en
+  juego, era cambiar una pantalla que la gente usa esta semana.
+- **«Deshacer última acción»** (la instantánea completa) no está. El aspa
+  deshace cambio a cambio, que es lo que de verdad se usa.
+- **Concurrencia entre dos pestañas** no se ha tocado: no hay número de
+  versión que comparar. Guardar con la jornada ya cerrada sí se detecta y se
+  dice, como antes.
+- `pruebas/t-once.mjs` cubre 89 comprobaciones: composición, el contador con
+  su A→B→C→A, el tope de siete, deshacer, la tabla con ceros y ausencias, la
+  jornada cerrada, el primer once, la jornada saltada y nueve anchos de
+  pantalla de 320 a 1440.

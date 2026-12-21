@@ -32,15 +32,15 @@ await p.evaluate(() => window.__LIGA_FAKE_DB__.__conTemporada());
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Deportivo Siuuu FC',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row', { timeout: 8000 });
+await p.waitForSelector('.jugador', { timeout: 8000 });
 await p.waitForTimeout(500);
 
 // ── YA NO HAY QUE ELEGIR CLUB ─────────────────────────────────────────────
 const antes = await p.evaluate(() => ({
   selectoresClub: document.querySelectorAll('.slotClub').length,
   selectoresJugador: document.querySelectorAll('.slotPlayer').length,
-  botones: document.querySelectorAll('.slotPick').length,
-  huecos: document.querySelectorAll('.lineup-row').length
+  botones: document.querySelectorAll('.jugador').length,
+  huecos: document.querySelectorAll('.jugador').length
 }));
 check('los dos desplegables encadenados ya no están',
   antes.selectoresClub === 0 && antes.selectoresJugador === 0,
@@ -49,8 +49,8 @@ check('cada hueco es un botón que abre la lista',
   antes.botones === antes.huecos && antes.huecos === 11,
   `${antes.botones} botones en ${antes.huecos} huecos`);
 check('el botón es bastante grande para el dedo',
-  await p.$eval('.slotPick', n => Math.round(n.getBoundingClientRect().height)) >= 44,
-  await p.$eval('.slotPick', n => Math.round(n.getBoundingClientRect().height)) + ' px');
+  await p.$eval('.jugador', n => Math.round(n.getBoundingClientRect().height)) >= 44,
+  await p.$eval('.jugador', n => Math.round(n.getBoundingClientRect().height)) + ' px');
 await p.screenshot({ path: 'pruebas/salida/elegir-1-huecos.png', fullPage: false });
 
 // ── SE LLEGA A UN JUGADOR SOLO CON SU NOMBRE ──────────────────────────────
@@ -63,11 +63,12 @@ const objetivo = await p.evaluate(() => {
 });
 
 const hueco = await p.evaluate(() => {
-  const filas = [...document.querySelectorAll('.lineup-row')];
-  const esDelantero = f => /^delantero/i.test(f.querySelector('.slotPick')?.getAttribute('aria-label') || '');
-  return filas.findIndex(esDelantero);
+  const filas = [...document.querySelectorAll('.jugador')];
+  const esDelantero = f => /^delantero/i.test(f.getAttribute('aria-label') || '');
+  const f = filas.find(esDelantero);
+  return f ? +f.dataset.i : -1;
 });
-await p.click(`.slotPick[data-i="${hueco}"]`);
+await p.click(`.jugador[data-i="${hueco}"]`);
 await p.waitForSelector('#selector:not(.hidden)', { timeout: 8000 });
 await p.waitForTimeout(400);
 
@@ -136,24 +137,25 @@ check('y la lista te dice tú dónde juega, que es lo que no recordabas',
 await p.click('.pick-fila:not([disabled])');
 await p.waitForTimeout(500);
 const puesto = await p.evaluate(i => {
-  const f = document.querySelectorAll('.lineup-row')[i];
+  const f = document.querySelector(`.jugador[data-i="${i}"]`);
   return { cerrado: document.getElementById('selector').classList.contains('hidden'),
-           texto: f.querySelector('.slotPick').innerText.replace(/\s+/g, ' ').trim(),
-           tieneQuitar: !!f.querySelector('.slotClear') };
+           texto: f.innerText.replace(/\s+/g, ' ').trim(),
+           conCamiseta: !!f.querySelector('.camiseta') && !f.classList.contains('vacante') };
 }, hueco);
 check('al elegir se cierra la lista', puesto.cerrado);
 check('y el hueco enseña jugador, club y lo suyo sin abrir nada',
   puesto.texto.includes(objetivo.nombre) && puesto.texto.includes(objetivo.club),
   puesto.texto);
-check('con su botón de quitar', puesto.tieneQuitar);
+check('y deja de ser un hueco vacío: ya lleva su camiseta', puesto.conCamiseta);
 
 // ── LA REGLA DE UN JUGADOR POR CLUB SE VE, NO SE ADIVINA ──────────────────
 const otroFW = await p.evaluate(() => {
-  const filas = [...document.querySelectorAll('.lineup-row')];
-  const esDelantero = f => /^delantero/i.test(f.querySelector('.slotPick')?.getAttribute('aria-label') || '');
-  return filas.findIndex(f => esDelantero(f) && f.querySelector('.slotPick.vacio'));
+  const filas = [...document.querySelectorAll('.jugador')];
+  const esDelantero = f => /^delantero/i.test(f.getAttribute('aria-label') || '');
+  const f = filas.find(x => esDelantero(x) && x.classList.contains('vacante'));
+  return f ? +f.dataset.i : -1;
 });
-await p.click(`.slotPick[data-i="${otroFW}"]`);
+await p.click(`.jugador[data-i="${otroFW}"]`);
 await p.waitForSelector('#selector:not(.hidden)');
 await p.waitForTimeout(400);
 const vetos = await p.evaluate(() => {
@@ -198,9 +200,9 @@ await p2.route('**://highlightly.net/**', r => r.abort());
 await p2.goto(URL);
 await fichar(p2, { slot: '2', owner: 'Pask', club: 'Real Paskdrid', user: 'pask', pass: 'contrasena1', join: 'DONO-2026' });
 await p2.click('nav.tabs button[data-view="plantilla"]');
-await p2.waitForSelector('.lineup-row');
+await p2.waitForSelector('.jugador');
 await p2.waitForTimeout(400);
-await p2.click('.slotPick');
+await p2.click('.jugador');
 await p2.waitForSelector('#selector:not(.hidden)');
 await p2.waitForTimeout(400);
 const vacia = await p2.evaluate(() => ({
@@ -221,7 +223,7 @@ check('y no lo repite en cada fila', vacia.sinDatos === 0, vacia.sinDatos + ' re
 // repita cien veces cuando ya has cab por club.
 await p2.click('#pickCerrar');
 await p2.waitForTimeout(200);
-await p.$$eval('.slotPick', ns => ns[3].click());   // un defensa: 100 opciones
+await p.$$eval('.jugador', ns => ns[3].click());   // un defensa: 100 opciones
 await p.waitForSelector('.pick-fila');
 await p.waitForTimeout(300);
 const cruce = await p.evaluate(() => {

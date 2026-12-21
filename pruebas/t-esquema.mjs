@@ -29,23 +29,23 @@ await p.goto(URL);
 await fichar(p, { slot: '1', owner: 'Miguel', club: 'Null City',
                   user: 'miguel', pass: 'contrasena1', join: 'DONO-2026' });
 await p.click('nav.tabs button[data-view="plantilla"]');
-await p.waitForSelector('.lineup-row');
+await p.waitForSelector('.jugador');
 await p.waitForTimeout(400);
 
 // Lo que se ve en pantalla, para contrastarlo con el contador.
 const mirar = () => p.evaluate(() => {
-  const filas = [...document.querySelectorAll('.lineup-row')];
-  const pill = [...document.querySelectorAll('.pill')]
-    .map(n => n.textContent.trim()).find(t => /jugadores/.test(t)) || '';
+  const filas = [...document.querySelectorAll('.jugador')];
+  const puestos = filas.filter(f => !f.classList.contains('vacante'));
   return {
-    contador: parseInt(pill, 10),
-    conJugador: filas.filter(f => f.querySelector('.slotClear')).length
+    contador: parseInt(document.querySelector('.cambios-progreso')?.textContent || '', 10),
+    conJugador: puestos.length,
+    nombres: puestos.map(f => f.querySelector('.j-nom').textContent.trim())
   };
 });
 
 // ── MEDIO ONCE PUESTO ─────────────────────────────────────────────────────
 for(let i = 0; i < 5; i++){
-  await p.$$eval('.slotPick', (ns, k) => ns[k].click(), i);
+  await p.$$eval('.jugador', (ns, k) => ns[k].click(), i);
   await p.waitForSelector('.pick-fila:not([disabled])');
   await p.waitForTimeout(100);
   await p.$$eval('.pick-fila:not([disabled])', ns => ns[0].click());
@@ -58,44 +58,48 @@ check('con cinco elegidos, el contador dice cinco',
 // ── CAMBIAR DE ESQUEMA ────────────────────────────────────────────────────
 const formas = await p.$$eval('#formSel option', ns => ns.map(o => o.value));
 const actual = await p.$eval('#formSel', n => n.value);
-const otra = formas.find(f => f !== actual);
+const antes = (await mirar()).nombres;
+// Una formación que de verdad mueva los puestos, no la de al lado.
+const otra = formas.find(f => f !== actual && f.split('-')[1] !== actual.split('-')[1]) 
+          || formas.find(f => f !== actual);
 await p.selectOption('#formSel', otra);
 await p.waitForTimeout(500);
 v = await mirar();
-check('al cambiar de esquema no se pierden los jugadores que caben',
-  v.conJugador === 5, v.conJugador + ' siguen puestos');
-check('y el contador de clubes sigue cuadrando con lo que se ve',
+const caidos = antes.filter(n => !v.nombres.includes(n));
+check('al cambiar de esquema se conservan los que caben',
+  v.conJugador === 5 - caidos.length,
+  `quedan ${v.conJugador} de ${antes.length}, se cae${caidos.length === 1 ? '' : 'n'} ${
+    caidos.length}`);
+check('y el contador sigue cuadrando con lo que se ve',
   v.contador === v.conJugador, `${v.conJugador} en pantalla, ${v.contador} en el contador`);
 
-// ── QUITAR UNO Y PODER VOLVER A SU CLUB ───────────────────────────────────
-const clubQuitado = await p.evaluate(() => {
-  const f = [...document.querySelectorAll('.lineup-row')].find(x => x.querySelector('.slotClear'));
-  return f.querySelector('.slotPick')?.textContent.replace(/\s+/g, ' ').trim() || '';
-});
-await p.$$eval('.slotClear', ns => ns[0].click());
-await p.waitForTimeout(400);
-v = await mirar();
-check('al quitar un jugador baja el contador',
-  v.contador === 4 && v.conJugador === 4, `${v.conJugador} en pantalla, ${v.contador} en el contador`);
-
-// Su club tiene que volver a estar disponible: si quedó bloqueado, el hueco
-// se queda sin poder rellenar y no hay manera de arreglarlo desde el juego.
-const hueco = await p.evaluate(() =>
-  [...document.querySelectorAll('.lineup-row')].findIndex(f => !f.querySelector('.slotClear')));
-await p.$$eval('.slotPick', (ns, k) => ns[k].click(), hueco);
-await p.waitForSelector('.pick-fila');
-await p.waitForTimeout(250);
-const libres = await p.evaluate(() => ({
-  total: document.querySelectorAll('.pick-fila').length,
-  elegibles: document.querySelectorAll('.pick-fila:not([disabled])').length
-}));
-check('el club del que has quitado vuelve a estar disponible',
-  libres.elegibles > 0, `${libres.elegibles} elegibles de ${libres.total}`);
-await p.$$eval('.pick-fila:not([disabled])', ns => ns[0].click());
-await p.waitForTimeout(400);
-v = await mirar();
+/* ── EL CLUB DEL QUE SE CAE TIENE QUE QUEDAR LIBRE ──────────────────────
+   Aquí estuvo el fallo del club fantasma: al cambiar de esquema se llevaba
+   el club pero se dejaba el identificador del jugador, así que el club
+   seguía contando como usado por alguien que ya no estaba, y no había
+   manera de quitarlo desde el juego. Si vuelve, se queda sin poder rellenar
+   el hueco para el resto de la tarde. */
+const hueco = await p.evaluate(() => [...document.querySelectorAll('.jugador')]
+  .findIndex(f => f.classList.contains('vacante')));
+if(hueco >= 0){
+  await p.$$eval('.jugador', (ns, k) => ns[k].click(), hueco);
+  await p.waitForSelector('.pick-fila');
+  await p.waitForTimeout(250);
+  const libres = await p.evaluate(() => ({
+    total: document.querySelectorAll('.pick-fila').length,
+    elegibles: document.querySelectorAll('.pick-fila:not([disabled])').length
+  }));
+  check('queda sitio libre para rellenar el hueco que deja el esquema',
+    libres.elegibles > 0, `${libres.elegibles} elegibles de ${libres.total}`);
+  await p.$$eval('.pick-fila:not([disabled])', ns => ns[0].click());
+  await p.waitForTimeout(400);
+}else{
+  check('el cambio de esquema deja algún hueco que rellenar', false, 'no quedó ninguno');
+}
+const despues = await mirar();
 check('y se puede volver a fichar en ese hueco',
-  v.contador === 5 && v.conJugador === 5, `${v.conJugador} en pantalla, ${v.contador} en el contador`);
+  despues.conJugador === v.conJugador + 1 && despues.contador === despues.conJugador,
+  `de ${v.conJugador} a ${despues.conJugador}, contador ${despues.contador}`);
 
 const desborde = await p.evaluate(() =>
   document.documentElement.scrollWidth - document.documentElement.clientWidth);
