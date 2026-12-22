@@ -3238,3 +3238,52 @@ cuenta que ya usaba la lista vieja.
 - `pruebas/t-jornada.mjs` cubre 82 comprobaciones: composición, jerarquía del
   marcador, ejes, cambiar de cruce, el diálogo de pendientes con 0/11/los que
   haya, el desglose, la ficha y ocho anchos de 320 a 1366.
+
+## 22/12 — Faltaban dos jornadas en las cifras de todos
+
+Lo cazó Miguel, con el dato de fuera: «Raphinha lleva en liga 24 goles y a ti
+te sale 20, y la mayoría llevan 15 partidos cuando se han jugado 17 y 18».
+Tenía razón en todo, y el fallo eran **dos cosas distintas** que sumaban.
+
+**Primera: cuatro partidos sin cargar borraban veinte.** De las rondas 1 a 14
+estaban cargadas todas menos cuatro: Rayo–Athletic de la 8, y Celta–Villarreal,
+Espanyol–Getafe y Real Sociedad–Sevilla de la 14. `player_season_stats` une
+`player_jornada_stats` (las jornadas nuestras) con `app.stats_previas` (el
+histórico), pero el histórico lo filtra por `app.rondas_completas`, que solo
+deja pasar las rondas en las que **todos** los partidos jugados están
+cargados. Con un partido de menos, la ronda entera se cae. Así que cuatro
+partidos sin cargar quitaban las rondas 8 y 14 completas a todo el mundo:
+12 rondas + 3 jornadas = los 15 partidos que veía Miguel.
+
+El filtro está bien y no se toca: media ronda cargada mentiría más que
+ninguna. Lo malo era que no lo decía. Y la causa de fondo es peor: **el ciclo
+nunca llama a `app.cargar_historico_tanda`**. Se corría a mano, y lo que se
+corre a mano se deja de correr. Llevaba semanas así.
+
+**Segunda: la ronda 23 no es de nadie.** El 2/12 se adelantaron dos partidos
+de la ronda 23 —Barcelona–Atlético y Real Sociedad–Real Madrid—, que es
+justo la ronda que la liga se salta (15 a 22, luego 24 y 25). El histórico
+miraba `between 1 and 14`, un número escrito a mano de cuando la liga
+empezaba en la 15; el fantasy solo mira rondas que sean jornada nuestra. Esos
+dos partidos no entraban por ningún lado. Por eso Barça, Atlético, Real
+Sociedad y Real Madrid tenían un partido menos que el resto, y a Raphinha le
+faltaba el gol número 24.
+
+**Lo que se hizo.** Cargar los cuatro que faltaban (`cargar_historico_tanda`,
+4 llamadas) y los dos de la ronda 23 (`cargar_historico` a pelo, 2 llamadas).
+Después: Raphinha 24 goles y 17 partidos, Mbappé y Oblak 18 —los clubes del
+partido adelantado—, 28 llamadas de 100 gastadas. El dato de Miguel, clavado.
+
+**Comprobado que no movió el fantasy.** Las jornadas 1 y 2, que ya estaban
+resueltas del todo, salen idénticas antes y después (4-4, 7-4, 7-3, 4-4). Es
+que no puede moverlo: `stats_previas` solo alimenta las cifras de temporada,
+y `fixture_results` se calcula con `player_jornada_stats`. Pero conviene
+verlo, no suponerlo.
+
+**El arreglo de fondo** (migración 0070, pendiente del visto bueno de Miguel)
+son dos cambios. Uno: el histórico deja de ir por número y carga **toda ronda
+terminada que la liga no use como jornada**, con lo que cubre la 23 y
+cualquier otra que se salte, y por construcción no puede contar dos veces.
+Dos: un `cron` propio a y 37, `cargar_historico_tanda(3, 40)`, con tope de 40
+llamadas —la mitad del tope del ciclo— para que el partido de hoy vaya
+siempre primero.

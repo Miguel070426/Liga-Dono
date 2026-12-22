@@ -55,6 +55,25 @@ ejecutándolo, no leyéndolo.
   fuera. Cuando un dato se pueda contrastar con el mundo (el calendario real de
   La Liga, lo que dice él), contrastarlo ahí y no solo con lo que tenemos
   guardado.
+- **Un filtro que descarta lo incompleto esconde lo que falta.** El 22/12
+  Miguel vio que Raphinha llevaba 20 goles cuando lleva 24, y que casi todos
+  figuraban con 15 partidos cuando se habían jugado 17 y 18. No fallaba
+  ninguna cuenta: faltaban **cuatro partidos** de carga —uno de la ronda 8 y
+  tres de la 14—, y como `player_season_stats` solo suma las rondas
+  **completas**, esas dos rondas se caían **enteras**. Cuatro partidos sin
+  cargar borraban veinte. El filtro está bien (media ronda cargada mentiría
+  más), pero callaba: nada en el juego decía «faltan dos rondas». Y la causa
+  de fondo era que **nadie llamaba nunca al histórico**: el ciclo no lo
+  llama, se corría a mano, y lo que se corre a mano se deja de correr.
+- **Lo que no es de nadie no lo carga nadie.** El mismo día salió la segunda
+  mitad: el 2/12 se adelantaron dos partidos de la **ronda 23**, que la liga
+  se salta (va de la 15 a la 22, luego 24 y 25). El histórico solo miraba de
+  la 1 a la 14 —un número escrito a mano de cuando la liga empezaba en la
+  15— y el fantasy solo mira las rondas que son jornada nuestra. Esos dos
+  partidos no eran de nadie y no se cargaron nunca. La regla ya no es un
+  número: se carga **toda ronda terminada que la liga no use**, que cubre la
+  23 y cualquier otra que se salte. Y nunca puede contar dos veces, porque
+  las rondas del fantasy quedan fuera por construcción.
 - **Un arreglo no está arreglado hasta que se le ha visto fallar primero.**
   El 19/12 el juego decía «sin datos» de un partido terminado hacía tres
   horas: el refresco del calendario corta a los 5 segundos, se pasó, y sin
